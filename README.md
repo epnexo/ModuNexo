@@ -1422,7 +1422,7 @@ module (`docker compose restart worker`). A `documents-engine` service (profile 
 `deploy/docker-compose.prod.yml`) is the PDF renderer of the documents module; it needs `DOCUMENTS_ENGINE_TOKEN`, shares it
 with the module's `engine.token` setting, and nothing waits for it, so if it is down only the PDFs fail. Installed modules and received packages live in the `modunexo-modules` and `modunexo-data` volumes (back them up with
 `scripts/backup.sh --modules-dir ... --data-dir ...`, or copy the volumes). Set `WEB_PUBLIC_URL` to the public https
-origin when the app sits behind a TLS proxy. The image keeps the dev dependencies on purpose: installing a module
+origin when the app sits behind a TLS proxy; `deploy/docker-compose.prod.yml` refuses to start without it. The image keeps the dev dependencies on purpose: installing a module
 rebuilds the web app inside the container.
 
 `.github/workflows/ci.yml` installs with `npm ci`, type-checks and runs the whole suite against a Postgres service on
@@ -1441,6 +1441,12 @@ build provenance and an SBOM and is signed keylessly with cosign; the workflow f
 - **Build environment.** `next build` runs with an allowlist of variables (`PATH`, `HOME`, locale, `NEXT_*`,
   `NODE_OPTIONS`, `WEB_PUBLIC_URL`, ...), never with `MODUNEXO_MASTER_KEY` or a database URL.
 - **Cookies.** Settings > Security warns when sign-in cookies are not `Secure` because `WEB_PUBLIC_URL` is not https.
+  The production stack requires `WEB_PUBLIC_URL`.
+- **Containers.** In `deploy/docker-compose.prod.yml` no service can gain privileges (`no-new-privileges`), each has a
+  process cap and a memory cap (`DB_MEM_LIMIT`, `WEB_MEM_LIMIT`, `WORKER_MEM_LIMIT`, `ENGINE_MEM_LIMIT`), and web,
+  worker and the PDF engine drop every Linux capability. The database is alone on an internal network that only web
+  and worker join. Raspberry Pi OS boots with the kernel's memory controller off, so Docker ignores the memory caps
+  there until `cgroup_enable=memory` is added to `/boot/firmware/cmdline.txt` and the host reboots.
 - **Installing is a trust decision.** A module runs with full access to the platform and its database. The Apps
   screen asks for an explicit acknowledgement and the API refuses `POST /api/apps/operations` unless the body is
   `{ sha256, acknowledge: true }`. The SHA-256 proves the file did not change, not who made it.
