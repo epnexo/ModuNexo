@@ -9,7 +9,18 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # The Dockerfile's base image, pinned by tag and digest.
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+  # The third-party images of both compose files, pinned by tag and digest.
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /deploy
+    schedule:
+      interval: weekly
+    ignore:
+      # The platform image's tag is the release being deployed; the release flow changes it, not Dependabot.
+      - dependency-name: "*epnexo/modunexo"

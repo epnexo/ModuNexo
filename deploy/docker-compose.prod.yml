@@ -18,7 +18,7 @@
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
     restart: unless-stopped
     environment:
       POSTGRES_USER: epnexo
@@ -75,7 +75,7 @@ services:
   # In the documents module's settings set `engine.url` to that address and `engine.token` to DOCUMENTS_ENGINE_TOKEN.
   # The image is published by the modules repository on a `documents-engine-vX.Y.Z` tag.
   documents-engine:
-    image: ghcr.io/epnexo/modunexo-documents-engine:0.1.0
+    image: ghcr.io/epnexo/modunexo-documents-engine:0.1.0@sha256:f309f53c82c46a9b39f3733f5c5a4c7c43bb6c22e83715869838b7c8d7409ea0
     restart: unless-stopped
     environment:
       ENGINE_TOKEN: ${DOCUMENTS_ENGINE_TOKEN:?set DOCUMENTS_ENGINE_TOKEN}
