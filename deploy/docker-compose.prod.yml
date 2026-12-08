@@ -11,13 +11,15 @@
 #                         Put the same value in the documents module's `engine.token` setting.
 #   WEB_PUBLIC_URL        the public https URL of the app, e.g. https://crm.example.com. Sign-in cookies are `Secure`
 #                         and HSTS is sent only when it is https, so production refuses to start without it.
-# Optional (memory caps, see "Hardening" below): DB_MEM_LIMIT, WEB_MEM_LIMIT, WORKER_MEM_LIMIT, ENGINE_MEM_LIMIT.
+# Optional (caps, see "Hardening" below): DB_MEM_LIMIT, WEB_MEM_LIMIT, WORKER_MEM_LIMIT, ENGINE_MEM_LIMIT and
+#   DB_CPUS, WEB_CPUS, WORKER_CPUS, ENGINE_CPUS (each must not exceed the host's cores, or Docker refuses to start it).
 #
 # No port is published: route your domain to the "web" service on port 3000 through the platform's reverse proxy.
 # The three volumes hold everything that must survive a redeploy (database, installed modules, files). Keep them
 # persistent and back up the database before a release that carries migrations: they run on every start.
 #
-# Hardening: no service can gain privileges (setuid) and each has a process cap; the platform and the engine run
+# Hardening: no service can gain privileges (setuid) and each has a process cap and a CPU cap (the web cap leaves
+# cores for the database while a module install rebuilds the app); the platform and the engine run
 # non-root with every Linux capability dropped (postgres keeps its defaults: its entrypoint changes owners and user).
 # The database sits alone on an internal network that only web and worker join, so nothing else in the stack reaches
 # it and it has no route out. Memory caps need the kernel's memory controller: Raspberry Pi OS boots with it disabled
@@ -33,6 +35,7 @@ services:
   db:
     <<: *hardening
     mem_limit: ${DB_MEM_LIMIT:-1g}
+    cpus: ${DB_CPUS:-1}
     pids_limit: 256
     networks: [data]
     image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
@@ -55,6 +58,7 @@ services:
     <<: *hardening
     cap_drop: [ALL]
     mem_limit: ${WEB_MEM_LIMIT:-3g}
+    cpus: ${WEB_CPUS:-2}
     pids_limit: 512
     networks: [default, data]
     depends_on:
@@ -78,6 +82,7 @@ services:
     <<: *hardening
     cap_drop: [ALL]
     mem_limit: ${WORKER_MEM_LIMIT:-1g}
+    cpus: ${WORKER_CPUS:-1}
     pids_limit: 256
     networks: [default, data]
     command: ["node", "--import", "tsx", "packages/core/src/cli/index.ts", "worker", "--heartbeat-file", "/tmp/modunexo-worker.alive"]
@@ -113,6 +118,7 @@ services:
     <<: *hardening
     cap_drop: [ALL]
     mem_limit: ${ENGINE_MEM_LIMIT:-512m}
+    cpus: ${ENGINE_CPUS:-1}
     pids_limit: 128
     environment:
       ENGINE_TOKEN: ${DOCUMENTS_ENGINE_TOKEN:?set DOCUMENTS_ENGINE_TOKEN}

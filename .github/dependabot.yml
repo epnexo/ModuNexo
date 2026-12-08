@@ -14,6 +14,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # A new Node major is a platform change (engines, the SDK range), made on purpose, not by a bot.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   # The third-party images of both compose files, pinned by tag and digest.
   - package-ecosystem: docker-compose
     directories:
@@ -24,3 +28,6 @@ updates:
     ignore:
       # The platform image's tag is the release being deployed; the release flow changes it, not Dependabot.
       - dependency-name: "*epnexo/modunexo"
+      # A new PostgreSQL major cannot open the existing data directory: it needs a dump and restore, never a bump.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
