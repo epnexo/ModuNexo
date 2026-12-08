@@ -9,15 +9,32 @@
 #   MODUNEXO_MASTER_KEY   keep it identical across deploys: changing it breaks the secrets encrypted with it.
 #   DOCUMENTS_ENGINE_TOKEN  the shared secret between the platform and the PDF engine, e.g. `openssl rand -hex 32`.
 #                         Put the same value in the documents module's `engine.token` setting.
-# Optional:
-#   WEB_PUBLIC_URL        the public https URL of the app.
+#   WEB_PUBLIC_URL        the public https URL of the app, e.g. https://crm.example.com. Sign-in cookies are `Secure`
+#                         and HSTS is sent only when it is https, so production refuses to start without it.
+# Optional (memory caps, see "Hardening" below): DB_MEM_LIMIT, WEB_MEM_LIMIT, WORKER_MEM_LIMIT, ENGINE_MEM_LIMIT.
 #
 # No port is published: route your domain to the "web" service on port 3000 through the platform's reverse proxy.
 # The three volumes hold everything that must survive a redeploy (database, installed modules, files). Keep them
 # persistent and back up the database before a release that carries migrations: they run on every start.
+#
+# Hardening: no service can gain privileges (setuid) and each has a process cap; the platform and the engine run
+# non-root with every Linux capability dropped (postgres keeps its defaults: its entrypoint changes owners and user).
+# The database sits alone on an internal network that only web and worker join, so nothing else in the stack reaches
+# it and it has no route out. Memory caps need the kernel's memory controller: Raspberry Pi OS boots with it disabled
+# (`cgroup_disable=memory`), and Docker then warns "No memory limit support" and ignores them. To enforce them there,
+# append `cgroup_enable=memory` to /boot/firmware/cmdline.txt and reboot. The web cap leaves room for the in-app
+# rebuild of the web app when a module is installed.
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
 
 services:
   db:
+    <<: *hardening
+    mem_limit: ${DB_MEM_LIMIT:-1g}
+    pids_limit: 256
+    networks: [data]
     image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
     restart: unless-stopped
     environment:
@@ -35,13 +52,18 @@ services:
   web:
     image: ghcr.io/epnexo/modunexo:0.11.0
     restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
+    mem_limit: ${WEB_MEM_LIMIT:-3g}
+    pids_limit: 512
+    networks: [default, data]
     depends_on:
       db:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://epnexo:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/epnexo
       MODUNEXO_MASTER_KEY: ${MODUNEXO_MASTER_KEY:?set MODUNEXO_MASTER_KEY}
-      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:-}
+      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:?set WEB_PUBLIC_URL to the public https URL of the app}
     expose:
       - "3000"
     volumes:
@@ -53,6 +75,11 @@ services:
   worker:
     image: ghcr.io/epnexo/modunexo:0.11.0
     restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
+    mem_limit: ${WORKER_MEM_LIMIT:-1g}
+    pids_limit: 256
+    networks: [default, data]
     command: ["node", "--import", "tsx", "packages/core/src/cli/index.ts", "worker"]
     stop_grace_period: 40s
     # The web service applies the migrations on start, so wait for it.
@@ -77,6 +104,10 @@ services:
   documents-engine:
     image: ghcr.io/epnexo/modunexo-documents-engine:0.1.0@sha256:f309f53c82c46a9b39f3733f5c5a4c7c43bb6c22e83715869838b7c8d7409ea0
     restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
+    mem_limit: ${ENGINE_MEM_LIMIT:-512m}
+    pids_limit: 128
     environment:
       ENGINE_TOKEN: ${DOCUMENTS_ENGINE_TOKEN:?set DOCUMENTS_ENGINE_TOKEN}
     expose:
@@ -87,6 +118,11 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+networks:
+  # Only the database lives here, with web and worker: internal, so it has no route out and no published port.
+  data:
+    internal: true
 
 volumes:
   epnexo-db-data:
