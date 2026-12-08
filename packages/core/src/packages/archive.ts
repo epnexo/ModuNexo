@@ -1,9 +1,7 @@
 import { chmodSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Transform } from "node:stream";
-import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
-import { Parser, extract } from "tar";
+import { entries as tarEntries, extract } from "tar";
 
 export interface ArchiveLimits {
   /** Size of the compressed archive on disk, in bytes. */
@@ -63,30 +61,32 @@ function pathProblem(path: string, limits: ArchiveLimits): string | null {
 
 class TooBig extends Error {}
 
-/** What the parser tells the counter. */
-interface ParserState {
-  /** The parser saw the end-of-archive marker: it ignores everything after it, and so does the extractor. */
-  eof: boolean;
-}
-
 /**
- * Counts what flows through and stops the pipeline when it passes a ceiling, so a bomb is never read to the end.
- * Once the parser has reported the end-of-archive marker (`eof`) what follows is counted and dropped: the parser,
- * and the extractor with it, ignore it, but the parser is not linear in it, so a few hundred kilobytes of gzip that
- * inflate to hundreds of megabytes of zeros would otherwise keep it busy for minutes. Nothing before the marker is
- * ever dropped, so every entry the extractor would write has been inspected.
+ * The archive's bytes, gunzipped here and counted: it stops with TooBig when they pass a ceiling, so a bomb is never
+ * inflated to the end. The tar reader asks for input only as it needs it and stops at the end-of-archive marker; it
+ * then closes this generator, which destroys both streams, so what follows the marker is never inflated at all.
  */
-const counter = (ceiling: number, state: ParserState) => {
+async function* inflated(file: string, ceiling: number, state: { tooBig: boolean }): AsyncGenerator<Uint8Array> {
+  const source = createReadStream(file);
+  const gunzip = createGunzip();
+  source.on("error", (error) => gunzip.destroy(error));
+  source.pipe(gunzip);
   let seen = 0;
-  return new Transform({
-    transform(chunk: Buffer, _encoding, done) {
+  try {
+    for await (const chunk of gunzip as AsyncIterable<Buffer>) {
       seen += chunk.length;
-      if (seen > ceiling) return done(new TooBig());
-      if (state.eof) return done();
-      done(null, chunk);
-    },
-  });
-};
+      if (seen > ceiling) {
+        // Flagged too, since the tar reader may wrap what this throws.
+        state.tooBig = true;
+        throw new TooBig();
+      }
+      yield chunk;
+    }
+  } finally {
+    source.destroy();
+    gunzip.destroy();
+  }
+}
 
 /**
  * Reads an archive's table of contents without writing anything and without keeping any file's content, and says
@@ -111,65 +111,69 @@ export async function inspectArchive(file: string, limits: ArchiveLimits = ARCHI
   let overFiles = false;
   let overBytes = false;
 
-  const state: ParserState = { eof: false };
-  const parser = new Parser({
-    // Report every entry exactly as stored (nothing here is ever written), so that each refusal can name its entry
-    // instead of the parser quietly dropping it.
-    preservePaths: true,
-    onwarn: (_code: string, message: string) => note(`the archive is damaged: ${message}`),
-    onReadEntry: (entry) => {
-      count += 1;
-      entry.resume();
-      if (count > limits.files) {
-        overFiles = true;
-        return;
-      }
-      const path = String(entry.path);
-      const kind = KINDS[entry.type];
-      if (kind !== undefined) {
-        note(`${JSON.stringify(path)}: a ${kind} is not allowed`);
-        return;
-      }
-      if (entry.type !== "File" && entry.type !== "Directory") {
-        note(`${JSON.stringify(path)}: entries of type ${entry.type} are not allowed`);
-        return;
-      }
-      const problem = pathProblem(path, limits);
-      if (problem !== null) {
-        note(problem);
-        return;
-      }
-      const segments = path.split("/").filter((segment) => segment !== "");
-      const isDir = entry.type === "Directory";
-      if (segments.length === 0) return;
-      roots.add(segments[0]!);
-      if (!isDir && segments.length === 1) note(`${JSON.stringify(path)}: files must be inside a folder`);
-      const key = segments.join("/").toLowerCase();
-      if (seen.has(key)) note(`${JSON.stringify(path)}: is a duplicate (names are compared without regard to letter case)`);
-      seen.add(key);
-      const size = isDir ? 0 : Number(entry.size);
-      unpacked += size;
-      if (unpacked > limits.unpackedBytes) overBytes = true;
-      entries.push({ path: isDir ? `${segments.join("/")}/` : segments.join("/"), type: isDir ? "dir" : "file", size });
-    },
-  });
-
-  parser.on("eof", () => {
-    state.eof = true;
-  });
-
   // Headers and padding are not counted in the declared sizes, so the ceiling leaves room for them.
   const ceiling = limits.unpackedBytes + Math.min(limits.files * 1024, 8 * 1024 * 1024) + 1024 * 1024;
+  // Reading reports every entry exactly as stored (nothing here is ever written), so each refusal can name its entry.
+  // Bodies are never read: the reader skips them when it moves on.
+  const inspect = (entry: { path: string; type: string; size: number }): void => {
+    count += 1;
+    if (count > limits.files) {
+      overFiles = true;
+      return;
+    }
+    const path = String(entry.path);
+    const kind = KINDS[entry.type];
+    if (kind !== undefined) {
+      note(`${JSON.stringify(path)}: a ${kind} is not allowed`);
+      return;
+    }
+    if (entry.type !== "File" && entry.type !== "Directory") {
+      note(`${JSON.stringify(path)}: entries of type ${entry.type} are not allowed`);
+      return;
+    }
+    const problem = pathProblem(path, limits);
+    if (problem !== null) {
+      note(problem);
+      return;
+    }
+    const segments = path.split("/").filter((segment) => segment !== "");
+    const isDir = entry.type === "Directory";
+    if (segments.length === 0) return;
+    roots.add(segments[0]!);
+    if (!isDir && segments.length === 1) note(`${JSON.stringify(path)}: files must be inside a folder`);
+    const key = segments.join("/").toLowerCase();
+    if (seen.has(key)) note(`${JSON.stringify(path)}: is a duplicate (names are compared without regard to letter case)`);
+    seen.add(key);
+    const size = isDir ? 0 : Number(entry.size);
+    unpacked += size;
+    if (unpacked > limits.unpackedBytes) overBytes = true;
+    entries.push({ path: isDir ? `${segments.join("/")}/` : segments.join("/"), type: isDir ? "dir" : "file", size });
+  };
+
+  const state = { tooBig: false };
+  // The archive could not be read to its end: what was found is not the whole story, so it is never called empty.
+  let unreadable = false;
   try {
-    await pipeline(createReadStream(file), createGunzip(), counter(ceiling, state), parser);
+    const reader = tarEntries(inflated(file, ceiling, state), { onwarn: (_code: string, message: string) => note(`the archive is damaged: ${message}`) });
+    for await (const entry of reader) {
+      inspect({ path: String(entry.path), type: String(entry.type), size: Number(entry.size) });
+      // Past the cap nothing more is recorded; stop reading instead of walking the rest of a huge table.
+      if (overFiles) break;
+    }
   } catch (error) {
-    if (error instanceof TooBig) overBytes = true;
-    else note(`it is not a readable gzip tarball: ${error instanceof Error ? error.message : String(error)}`);
+    const message = error instanceof Error ? error.message : String(error);
+    if (error instanceof TooBig || state.tooBig) overBytes = true;
+    else {
+      unreadable = true;
+      // The tar reader names its own refusals TAR_*: the gzip was fine, the archive inside it is not.
+      if (String((error as { code?: unknown }).code ?? "").startsWith("TAR_")) note(`the archive is damaged: ${message}`);
+      else note(`it is not a readable gzip tarball: ${message}`);
+    }
   }
 
   if (overFiles) note(`the archive has more than ${limits.files} entries`);
   if (overBytes) note(`the unpacked size exceeds ${limits.unpackedBytes} bytes`);
-  if (count === 0 && !problems.some((problem) => problem.startsWith("it is not a readable"))) {
+  if (count === 0 && !unreadable) {
     problems.length = 0;
     note("the archive is empty");
   }

@@ -8,6 +8,26 @@ export interface TarEntry {
   data?: string | Buffer;
   linkname?: string;
   mode?: number;
+  /**
+   * PAX records ("path", "linkpath", ...). On an ordinary entry they go in an extended header ("x") just before it; on
+   * an entry of type "g" they are the body of a global header, which applies to every entry after it.
+   */
+  pax?: Record<string, string>;
+}
+
+/** PAX records: each is "<length> <key>=<value>\n", where the length counts the whole record, itself included. */
+function paxBody(records: Record<string, string>): Buffer {
+  const parts = Object.entries(records).map(([key, value]) => {
+    const rest = ` ${key}=${value}\n`;
+    let length = Buffer.byteLength(rest) + 1;
+    while (String(length).length + Buffer.byteLength(rest) !== length) length += 1;
+    return Buffer.from(`${length}${rest}`);
+  });
+  return Buffer.concat(parts);
+}
+
+function withPadding(data: Buffer): Buffer[] {
+  return [data, Buffer.alloc((512 - (data.length % 512)) % 512)];
 }
 
 function header(entry: TarEntry, size: number): Buffer {
@@ -34,6 +54,14 @@ function header(entry: TarEntry, size: number): Buffer {
 export function tarBytes(entries: TarEntry[]): Buffer {
   const parts: Buffer[] = [];
   for (const entry of entries) {
+    if (entry.pax !== undefined) {
+      const body = paxBody(entry.pax);
+      if (entry.type === "g") {
+        parts.push(header(entry, body.length), ...withPadding(body));
+        continue;
+      }
+      parts.push(header({ name: "PaxHeader/entry", type: "x" }, body.length), ...withPadding(body));
+    }
     if (entry.name.length > 100) {
       // The GNU way to store a long name: a "././@LongLink" entry that holds it, then the real one.
       const longName = Buffer.from(`${entry.name}\0`, "latin1");

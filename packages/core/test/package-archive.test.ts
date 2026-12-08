@@ -222,3 +222,27 @@ describe("inspectArchive: what follows a file of zeros is still inspected", () =
   });
 });
 
+
+// The node-tar advisories fixed in tar 8 (PAX record parsing, linkpath injection, symlink escapes): whatever a PAX
+// header says, a path is judged as the reader resolves it, and nothing but files and folders reaches the disk.
+describe("PAX headers", () => {
+  it("judges the path a PAX header gives, not the one in the plain header", async () => {
+    const parent = await problemsOf([{ name: "package/", type: "5" }, { name: "package/ok.txt", data: "x", pax: { path: "package/../../escape.txt" } }]);
+    assert.match(parent, /"\.\."/);
+    const absolute = await problemsOf([{ name: "package/", type: "5" }, { name: "package/ok.txt", data: "x", pax: { path: "/etc/escape.txt" } }]);
+    assert.match(absolute, /absolute/);
+  });
+
+  it("keeps a newline inside a PAX value as part of the path, and refuses it as a control character", async () => {
+    const problems = await problemsOf([{ name: "package/", type: "5" }, { name: "package/ok.txt", data: "x", pax: { path: "package/a\n30 path=package/forged.txt" } }]);
+    assert.match(problems, /control/);
+  });
+
+  it("refuses an archive whose global PAX header sets a link target, and writes nothing", async () => {
+    const destination = join(dir, "staged");
+    const result = await stageArchive(archive([{ name: "pax_global_header", type: "g", pax: { linkpath: "/etc/passwd" } }, ...GOOD]), destination);
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.problems.join("\n"), /the archive is damaged: .*global PAX header/);
+    assert.equal(existsSync(destination), false);
+  });
+});
