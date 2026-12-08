@@ -6,6 +6,7 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+- **A release image is published only after the checks pass**: the release workflow runs the CI workflow first (dependency audit, type-check, whole suite) and refuses to publish when Trivy finds a critical vulnerability with a fix in the image. The published image carries build provenance and an SBOM and is signed keylessly with cosign.
 
 ## [0.11.0] - 2026-11-24
 - **A dashboard alert can offer an action** (SDK 0.1.6, additive): `dashboard.alerts[].action` names one of the module's own `actions`, and an administrator who may run it sees an **Act** button that opens its form on the Actions screen. The manifest is refused if the key is not declared. Nothing runs by itself, and the action keeps its permission and approval rules.
