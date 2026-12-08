@@ -19,6 +19,11 @@ export interface WorkerDeps {
   events?: { prune(): Promise<number> };
   /** Stray file bytes are swept on the same schedule. Optional: a worker can run without the file store. */
   files?: { sweep(): Promise<{ removed: number }> };
+  /**
+   * Called after every successful tick of `run()`, never after a failed one: it proves the loop is alive and reached
+   * the database (a container health check reads what it writes). Optional; a failure is logged, never fatal.
+   */
+  heartbeat?: () => void | Promise<void>;
   workerId: string;
   log: WorkerLog;
   /** Jobs running at once. Default 4. */
@@ -154,6 +159,7 @@ export class Worker {
           const claimed = await this.tick();
           // A full batch means there may be more waiting: go again as soon as a slot is free.
           more = claimed.length > 0 && this.inFlight.size < this.o.concurrency;
+          await this.beat();
         } catch (error) {
           this.deps.log.error("worker.tick_failed", { error });
         }
@@ -165,6 +171,16 @@ export class Worker {
     const left = await this.drain();
     this.deps.log.info("worker.stopped", { worker: this.deps.workerId, abandoned: left });
     return left;
+  }
+
+  /** A heartbeat that fails must not count as a failed tick, nor stop the jobs. */
+  private async beat(): Promise<void> {
+    if (this.deps.heartbeat === undefined) return;
+    try {
+      await this.deps.heartbeat();
+    } catch (error) {
+      this.deps.log.warn("worker.heartbeat_failed", { error });
+    }
   }
 
   private sleep(signal: AbortSignal): Promise<void> {

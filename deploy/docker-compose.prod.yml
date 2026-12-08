@@ -80,14 +80,20 @@ services:
     mem_limit: ${WORKER_MEM_LIMIT:-1g}
     pids_limit: 256
     networks: [default, data]
-    command: ["node", "--import", "tsx", "packages/core/src/cli/index.ts", "worker"]
+    command: ["node", "--import", "tsx", "packages/core/src/cli/index.ts", "worker", "--heartbeat-file", "/tmp/modunexo-worker.alive"]
     stop_grace_period: 40s
     # The web service applies the migrations on start, so wait for it.
     depends_on:
       web:
         condition: service_healthy
+    # Healthy while the worker's loop runs: it rewrites this file at most every 10 s after a tick that reached the
+    # database, so a stale file means the loop or the database is stuck. (The image's own check probes the web port.)
     healthcheck:
-      disable: true
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');try{process.exit(Date.now()-fs.statSync('/tmp/modunexo-worker.alive').mtimeMs<60000?0:1)}catch{process.exit(1)}"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     environment:
       DATABASE_URL: postgres://epnexo:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/epnexo
       MODUNEXO_MASTER_KEY: ${MODUNEXO_MASTER_KEY:?set MODUNEXO_MASTER_KEY}

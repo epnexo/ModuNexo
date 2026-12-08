@@ -92,9 +92,10 @@ commands:
                                    issue a service token for a module's scoped routes; it is printed once
   tokens list [<module>] [--json]  tokens with their state; never the token itself
   tokens revoke <id>               stop a token from working at once
-  worker [--concurrency <n>] [--poll-ms <n>] [--grace-seconds <n>]
+  worker [--concurrency <n>] [--poll-ms <n>] [--grace-seconds <n>] [--heartbeat-file <path>]
                                    run the background jobs of the enabled modules until stopped (SIGINT or SIGTERM);
-                                   start it next to the web app, with the same DATABASE_URL and modules folder
+                                   start it next to the web app, with the same DATABASE_URL and modules folder;
+                                   --heartbeat-file writes the time of the last good tick there, for a health check
   actions list [--json]            what the enabled modules let an agent or a person do, with its risk and permission
   actions run <module>.<key> [--input <json>] [--actor <name>] [--via cli|mcp] [--json]
                                    a read action returns its rows; a write action run by a person queues the module's job at once
@@ -151,6 +152,7 @@ const OPTIONS = {
   concurrency: { type: "string" },
   "poll-ms": { type: "string" },
   "grace-seconds": { type: "string" },
+  "heartbeat-file": { type: "string" },
   status: { type: "string" },
   payload: { type: "string" },
   input: { type: "string" },
@@ -195,7 +197,7 @@ const COMMAND_OPTIONS: Record<string, readonly string[]> = {
   "tokens create": ["name", "scope", "expires-in-days"],
   "tokens list": ["json"],
   "tokens revoke": [],
-  worker: ["concurrency", "poll-ms", "grace-seconds"],
+  worker: ["concurrency", "poll-ms", "grace-seconds", "heartbeat-file"],
   "actions list": ["json", "via"],
   "actions run": ["input", "actor", "via", "json"],
   "actions propose": ["input", "actor", "via", "json"],
@@ -259,6 +261,7 @@ function checkWorkerOptions(values: Parsed["values"]): void {
   if (values.concurrency !== undefined && wholeNumberIn(values.concurrency, 1, 32) === null) throw new UsageError("--concurrency takes a whole number from 1 to 32");
   if (values["poll-ms"] !== undefined && wholeNumberIn(values["poll-ms"], 100, 60_000) === null) throw new UsageError("--poll-ms takes a whole number from 100 to 60000");
   if (values["grace-seconds"] !== undefined && wholeNumberIn(values["grace-seconds"], 1, 300) === null) throw new UsageError("--grace-seconds takes a whole number from 1 to 300");
+  if (values["heartbeat-file"] !== undefined && (typeof values["heartbeat-file"] !== "string" || values["heartbeat-file"].trim() === "")) throw new UsageError("--heartbeat-file takes a file path");
 }
 
 function checkJobsArguments(command: string, ids: string[], values: Parsed["values"]): void {
@@ -783,6 +786,7 @@ export async function runCli(argv: string[], io: CliIo = consoleIo): Promise<num
               concurrency: typeof parsed.values.concurrency === "string" ? Number(parsed.values.concurrency) : undefined,
               pollMs: typeof parsed.values["poll-ms"] === "string" ? Number(parsed.values["poll-ms"]) : undefined,
               graceSeconds: typeof parsed.values["grace-seconds"] === "string" ? Number(parsed.values["grace-seconds"]) : undefined,
+              heartbeatFile: typeof parsed.values["heartbeat-file"] === "string" ? parsed.values["heartbeat-file"] : undefined,
             },
             { pool, signal: controller.signal },
           );
