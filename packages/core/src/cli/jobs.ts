@@ -1,3 +1,4 @@
+import { rename, rm, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { randomBytes } from "node:crypto";
 import { resolve, sep } from "node:path";
@@ -80,6 +81,29 @@ export interface WorkerCommand {
   concurrency: number | undefined;
   pollMs: number | undefined;
   graceSeconds: number | undefined;
+  /** Where to write the time of the last good tick, for a container health check. */
+  heartbeatFile?: string | undefined;
+}
+
+/** The heartbeat file is rewritten at most this often; a health check allows several periods of slack. */
+const HEARTBEAT_EVERY_MS = 10_000;
+
+/**
+ * Removes a stale heartbeat file, so health reflects this process only, and returns a heartbeat that writes the current
+ * time there, at most every HEARTBEAT_EVERY_MS. The write goes through a temporary file and a rename, so a reader never
+ * sees half of it.
+ */
+async function fileHeartbeat(file: string): Promise<() => Promise<void>> {
+  await rm(file, { force: true });
+  let last = Number.NEGATIVE_INFINITY;
+  return async () => {
+    const now = Date.now();
+    if (now - last < HEARTBEAT_EVERY_MS) return;
+    const temporary = `${file}.${process.pid}.tmp`;
+    await writeFile(temporary, `${new Date(now).toISOString()}\n`);
+    await rename(temporary, file);
+    last = now;
+  };
 }
 
 async function readRegistry(modulesDir: string): Promise<{ registry: Registry; manifests: ModuleManifest[] }> {
@@ -109,6 +133,7 @@ export async function runWorkerCommand(command: WorkerCommand, deps: { pool: pg.
   }
   const holder = { current: first.registry };
   registerModuleRuntime(pool, holder);
+  const heartbeat = command.heartbeatFile === undefined ? undefined : await fileHeartbeat(command.heartbeatFile);
 
   const worker = new Worker({
     service: new JobService(pool, holder.current),
@@ -133,6 +158,7 @@ export async function runWorkerCommand(command: WorkerCommand, deps: { pool: pg.
     ...(command.concurrency === undefined ? {} : { concurrency: command.concurrency }),
     ...(command.pollMs === undefined ? {} : { pollMs: command.pollMs }),
     ...(command.graceSeconds === undefined ? {} : { graceMs: command.graceSeconds * 1000 }),
+    ...(heartbeat === undefined ? {} : { heartbeat }),
   });
   return worker.run(signal);
 }

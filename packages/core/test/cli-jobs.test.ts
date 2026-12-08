@@ -251,6 +251,25 @@ describe("cli: worker", () => {
     });
   });
 
+  it("writes the heartbeat file with the time of its last good tick, replacing a stale one, and still stops cleanly", async (t) => {
+    await inScratchDatabase(t, async (_db, _cli, url) => {
+      const file = join(workDir, "worker.alive");
+      writeFileSync(file, "stale");
+      const { child, output } = startWorker(url, ["--heartbeat-file", file]);
+      try {
+        assert.ok(await until(() => existsSync(file) && readFileSync(file, "utf8") !== "stale"), `no heartbeat:\n${output()}`);
+        const beat = readFileSync(file, "utf8").trim();
+        assert.match(beat, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+        assert.ok(Math.abs(Date.now() - Date.parse(beat)) < 60_000, beat);
+        child.kill("SIGTERM");
+        assert.equal(await exited(child), 0, output());
+      } finally {
+        child.kill("SIGKILL");
+      }
+      assert.doesNotMatch(output(), /heartbeat_failed/);
+    });
+  });
+
   it("refuses to start before the jobs table exists, and rejects bad options", async (t) => {
     const scratch = await createScratchDatabase();
     if (!scratch.url) return t.skip(scratch.skipReason);
@@ -264,6 +283,7 @@ describe("cli: worker", () => {
         [["worker", "--poll-ms", "10"], /--poll-ms takes a whole number from 100 to 60000/],
         [["worker", "--grace-seconds", "0"], /--grace-seconds takes a whole number from 1 to 300/],
         [["worker", "--grace-seconds", "301"], /--grace-seconds takes a whole number from 1 to 300/],
+        [["worker", "--heartbeat-file", ""], /--heartbeat-file takes a file path/],
         [["worker", "extra"], /takes no arguments/],
         [["worker", "--json"], /does not apply/],
       ] as Array<[string[], RegExp]>) {

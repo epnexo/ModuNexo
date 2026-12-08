@@ -753,7 +753,7 @@ await enqueueJob("inbox", "sync", { page: 2 }, { delaySeconds: 30, dedupeKey: "s
 ```
 
 ```bash
-npm run modunexo -- worker [--concurrency 4] [--poll-ms 1000] [--grace-seconds 30]   # runs until SIGINT/SIGTERM
+npm run modunexo -- worker [--concurrency 4] [--poll-ms 1000] [--grace-seconds 30] [--heartbeat-file <path>]   # runs until SIGINT/SIGTERM
 npm run modunexo -- jobs list [inbox] [--status dead] [--json]       # the payload only with --json
 npm run modunexo -- jobs enqueue inbox sync --payload '{"page":2}' [--delay-seconds 30] [--dedupe-key k]
 npm run modunexo -- jobs cancel <id>                                  # queued only
@@ -795,9 +795,14 @@ npm run modunexo -- jobs retry <id>                                   # dead onl
   then, its `ctx.signal` aborts (the reason is an error saying the worker is shutting down), so a handler that honours the signal
   can stop cleanly. What a handler throws after that is not counted as the job failing: its lease is left to expire and another
   worker retries it (the log line is `worker.job_interrupted`), which is one more reason to keep handlers idempotent.
-- **Docker.** The `worker` service in `docker-compose.yml` (profile `app`) runs the same image with `modunexo worker`.
-- **Not here yet.** Cron expressions, a per-job concurrency limit, a screen to see jobs, a worker health endpoint, and
-  hot reload of handler code.
+- **Health.** With `--heartbeat-file <path>` the worker writes the current time to that file after a tick that reached
+  the database, at most every 10 s, and removes a stale one when it starts. A failed tick does not write it, and a
+  failed write is logged as `worker.heartbeat_failed` without stopping the jobs.
+- **Docker.** The `worker` service in `docker-compose.yml` (profile `app`) and in `deploy/docker-compose.prod.yml` runs
+  the same image with `modunexo worker --heartbeat-file /tmp/modunexo-worker.alive`; its health check fails when that
+  file is more than 60 s old.
+- **Not here yet.** Cron expressions, a per-job concurrency limit, a screen to see jobs, a worker health endpoint over
+  HTTP, and hot reload of handler code.
 
 ### Actions for agents
 

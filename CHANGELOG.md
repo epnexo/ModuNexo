@@ -6,6 +6,8 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+- **The worker has a health check**: `modunexo worker --heartbeat-file <path>` writes the time of its last tick that reached the database (at most every 10 s), and both compose files run the worker with it and mark it unhealthy when the file is more than 60 s old. Without the option nothing changes.
+
 - **The production stack requires `WEB_PUBLIC_URL` and is hardened** (`deploy/docker-compose.prod.yml`): it refuses to start without `WEB_PUBLIC_URL`, so sign-in cookies are `Secure` and HSTS is sent. Every service runs with `no-new-privileges`, a process cap and a memory cap (overridable with `DB_MEM_LIMIT`, `WEB_MEM_LIMIT`, `WORKER_MEM_LIMIT`, `ENGINE_MEM_LIMIT`); web, worker and the engine drop every capability; the database sits on an internal network only web and worker join. **Upgrade note:** set `WEB_PUBLIC_URL` in the deploy platform before deploying this compose file.
 
 - **Third-party images are pinned by digest**: the Dockerfile's `node` base, `postgres` and the documents engine in both compose files carry `@sha256:…`, so a rebuild or redeploy gets the same bytes; Dependabot proposes the updates (new `docker-compose` ecosystem). The platform image keeps its version tag, which the release flow changes.

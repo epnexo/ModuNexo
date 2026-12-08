@@ -60,15 +60,20 @@ services:
     container_name: modunexo-worker
     restart: unless-stopped
     # Not through npm: the worker must receive the stop signal itself. It waits up to 30 s for running jobs.
-    command: ["node", "--import", "tsx", "packages/core/src/cli/index.ts", "worker"]
+    command: ["node", "--import", "tsx", "packages/core/src/cli/index.ts", "worker", "--heartbeat-file", "/tmp/modunexo-worker.alive"]
     stop_grace_period: 40s
-    # The web service applies the migrations on start, so wait for it. The image's health check probes the web port,
-    # which a worker does not open.
+    # The web service applies the migrations on start, so wait for it.
     depends_on:
       web:
         condition: service_healthy
+    # Healthy while the worker's loop runs: it rewrites this file at most every 10 s after a tick that reached the
+    # database, so a stale file means the loop or the database is stuck. (The image's own check probes the web port.)
     healthcheck:
-      disable: true
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');try{process.exit(Date.now()-fs.statSync('/tmp/modunexo-worker.alive').mtimeMs<60000?0:1)}catch{process.exit(1)}"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     environment:
       DATABASE_URL: postgres://epnexo:${POSTGRES_PASSWORD:-epnexo}@db:5432/epnexo
       MODUNEXO_MASTER_KEY: ${MODUNEXO_MASTER_KEY:-}
