@@ -6,6 +6,8 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+- **Third-party images are pinned by digest**: the Dockerfile's `node` base, `postgres` and the documents engine in both compose files carry `@sha256:…`, so a rebuild or redeploy gets the same bytes; Dependabot proposes the updates (new `docker-compose` ecosystem). The platform image keeps its version tag, which the release flow changes.
+
 - **A release image is published only after the checks pass**: the release workflow runs the CI workflow first (dependency audit, type-check, whole suite) and refuses to publish when Trivy finds a critical vulnerability with a fix in the image. The published image carries build provenance and an SBOM and is signed keylessly with cosign.
 
 ## [0.11.0] - 2026-11-24

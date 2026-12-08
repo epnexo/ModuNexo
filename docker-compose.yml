@@ -3,7 +3,7 @@ name: epnexo-shell-core
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
     container_name: epnexo-db
     restart: unless-stopped
     environment:
@@ -82,7 +82,7 @@ services:
   # Then set the module's `engine.url` to http://127.0.0.1:${DOCUMENTS_ENGINE_PORT:-8080} and `engine.token` to the same token.
   documents-engine:
     profiles: ["engine"]
-    image: ghcr.io/epnexo/modunexo-documents-engine:0.1.0
+    image: ghcr.io/epnexo/modunexo-documents-engine:0.1.0@sha256:f309f53c82c46a9b39f3733f5c5a4c7c43bb6c22e83715869838b7c8d7409ea0
     container_name: modunexo-documents-engine
     restart: unless-stopped
     environment:
