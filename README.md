@@ -1448,7 +1448,8 @@ build provenance and an SBOM and is signed keylessly with cosign; the workflow f
 - **Cookies.** Settings > Security warns when sign-in cookies are not `Secure` because `WEB_PUBLIC_URL` is not https.
   The production stack requires `WEB_PUBLIC_URL`.
 - **Containers.** In `deploy/docker-compose.prod.yml` no service can gain privileges (`no-new-privileges`), each has a
-  process cap and a memory cap (`DB_MEM_LIMIT`, `WEB_MEM_LIMIT`, `WORKER_MEM_LIMIT`, `ENGINE_MEM_LIMIT`), and web,
+  process cap, a CPU cap (`DB_CPUS`, `WEB_CPUS`, `WORKER_CPUS`, `ENGINE_CPUS`; default 2 for web, 1 for the rest, never
+  more than the host's cores) and a memory cap (`DB_MEM_LIMIT`, `WEB_MEM_LIMIT`, `WORKER_MEM_LIMIT`, `ENGINE_MEM_LIMIT`), and web,
   worker and the PDF engine drop every Linux capability. The database is alone on an internal network that only web
   and worker join. Raspberry Pi OS boots with the kernel's memory controller off, so Docker ignores the memory caps
   there until `cgroup_enable=memory` is added to `/boot/firmware/cmdline.txt` and the host reboots.
