@@ -4,9 +4,16 @@ name: Release image
 # Production deploys that tag; it never builds from source. Create a release with:
 #   git tag v0.3.1 && git push origin v0.3.1
 #
+# A release publishes only what passed the same checks as every push (the CI workflow: dependency audit, type-check
+# and the whole suite) and an image scan that refuses a known critical vulnerability with a fix. The published image
+# carries build provenance and an SBOM, and is signed keylessly with this workflow's identity (cosign); verify it with
+#   cosign verify ghcr.io/epnexo/modunexo:X.Y.Z \
+#     --certificate-identity-regexp '^https://github.com/epnexo/ModuNexo/.github/workflows/release-image.yml@refs/tags/v' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+#
 # It can also be started by hand (Actions > Release image > Run workflow, or `gh workflow run release-image.yml --ref <branch>`).
-# A manual run builds both architectures exactly like a release but never pushes the image: use it to prove a change to
-# this workflow or to the Dockerfile before it meets a real tag. Only a tag push publishes.
+# A manual run checks, scans and builds both architectures exactly like a release but never pushes or signs the image:
+# use it to prove a change to this workflow or to the Dockerfile before it meets a real tag. Only a tag push publishes.
 
 on:
   push:
@@ -22,18 +29,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   image:
+    # Nothing is built or published unless the checks passed.
+    needs: check
     runs-on: ubuntu-latest
     # The arm64 build runs under emulation and is several times slower than a native one.
     timeout-minutes: 120
     permissions:
       contents: read
       packages: write
+      # Keyless signing: cosign exchanges this workflow's OIDC token for a short-lived certificate.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Emulation for the arm64 build (single-board computers such as the Raspberry Pi run the arm64 image).
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Scan before anything is published: build the native image into the runner's Docker first. The multi-arch build
+      # below reuses its layers from the cache.
+      - name: Build the image to scan
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: modunexo:scan
+          cache-from: type=gha
+      # Fails on a critical vulnerability that has a fix (OS packages and every npm package in the image, dev
+      # dependencies included, since the image keeps them). Lower severities and unfixed ones are listed, not fatal.
+      - name: Scan the image for known vulnerabilities
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress modunexo:scan
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -47,7 +80,8 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=sha
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -55,5 +89,17 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Attach how the image was built and what it contains to the published image.
+          provenance: mode=max
+          sbom: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: github.event_name == 'push'
+      # Signs the digest that was pushed, so every tag of this build carries the signature.
+      - name: Sign the published image
+        if: github.event_name == 'push'
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "${IMAGE,,}@${DIGEST}"

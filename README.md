@@ -1428,6 +1428,10 @@ rebuilds the web app inside the container.
 `.github/workflows/ci.yml` installs with `npm ci`, type-checks and runs the whole suite against a Postgres service on
 every push and pull request.
 
+`.github/workflows/release-image.yml` publishes `ghcr.io/epnexo/modunexo:X.Y.Z` on a `vX.Y.Z` tag, and only after
+those same checks pass and an image scan (Trivy) finds no critical vulnerability that has a fix. The image carries
+build provenance and an SBOM and is signed keylessly with cosign; the workflow file shows the `cosign verify` command.
+
 ## Hardening
 
 - **Headers.** Every response carries `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`,

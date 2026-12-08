@@ -3,12 +3,16 @@ name: CI
 on:
   push:
   pull_request:
+  # The release workflow runs these same checks before it publishes an image.
+  workflow_call:
 
 permissions:
   contents: read
 
+# The workflow name keeps a run started by the release workflow apart from the CI run of the same tag: in a called
+# workflow `github.workflow` is the caller's name, so the two never cancel or wait for each other.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
