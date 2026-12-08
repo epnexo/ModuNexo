@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { createGzip, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { ARCHIVE_LIMITS, inspectArchive, stageArchive } from "../src/packages/archive.ts";
 import { type TarEntry, tarBytes, tgz } from "./helpers/tarball.ts";
@@ -117,6 +117,7 @@ describe("inspectArchive: what it refuses", () => {
     writeFileSync(join(dir, "plain.txt"), "just text");
     const plain = await inspectArchive(join(dir, "plain.txt"));
     assert.equal(plain.ok, false);
+    if (!plain.ok) assert.match(plain.problems.join("\n"), /it is not a readable gzip tarball/);
     const empty = await inspectArchive(archive([]));
     assert.equal(empty.ok, false);
     if (!empty.ok) assert.match(empty.problems.join("\n"), /empty/);
@@ -124,6 +125,7 @@ describe("inspectArchive: what it refuses", () => {
     writeFileSync(join(dir, "cut.tgz"), whole.subarray(0, Math.floor(whole.length / 2)));
     const cut = await inspectArchive(join(dir, "cut.tgz"));
     assert.equal(cut.ok, false);
+    if (!cut.ok) assert.doesNotMatch(cut.problems.join("\n"), /empty/);
   });
 
   it("a decompression bomb, quickly and without reading it all into memory", async () => {
@@ -244,5 +246,36 @@ describe("PAX headers", () => {
     assert.equal(result.ok, false);
     if (!result.ok) assert.match(result.problems.join("\n"), /the archive is damaged: .*global PAX header/);
     assert.equal(existsSync(destination), false);
+  });
+});
+
+// What follows the end-of-archive marker is never inflated: neither the inspector nor the extractor reads past it, so a
+// small trailer that would inflate to hundreds of megabytes costs nothing, at inspection or when unpacking.
+describe("the end-of-archive marker", () => {
+  const goodThenZeros = async (megabytes: number): Promise<string> => {
+    const file = join(dir, "trailer.tgz");
+    const gzip = createGzip();
+    const chunks: Buffer[] = [];
+    gzip.on("data", (chunk: Buffer) => chunks.push(chunk));
+    const done = new Promise((resolve) => gzip.on("end", resolve));
+    gzip.write(tarBytes(GOOD));
+    const zeros = Buffer.alloc(1024 * 1024);
+    for (let i = 0; i < megabytes; i += 1) if (!gzip.write(zeros)) await new Promise((resolve) => gzip.once("drain", resolve));
+    gzip.end();
+    await done;
+    writeFileSync(file, Buffer.concat(chunks));
+    return file;
+  };
+
+  it("inspects and unpacks a good archive followed by 512 MiB of zeros quickly, without counting them", async () => {
+    const file = await goodThenZeros(512);
+    assert.ok(statSync(file).size < 2 * 1024 * 1024, "the trailer compresses to almost nothing");
+    const started = Date.now();
+    const destination = join(dir, "staged");
+    const result = await stageArchive(file, destination);
+    const took = Date.now() - started;
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.ok(took < 5000, `took ${took} ms`);
+    assert.equal(readFileSync(join(destination, "migrations", "0001_init.sql"), "utf8"), "create table t (id int);");
   });
 });
