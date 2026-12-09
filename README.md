@@ -796,8 +796,11 @@ npm run modunexo -- jobs retry <id>                                   # dead onl
   can stop cleanly. What a handler throws after that is not counted as the job failing: its lease is left to expire and another
   worker retries it (the log line is `worker.job_interrupted`), which is one more reason to keep handlers idempotent.
 - **Health.** With `--heartbeat-file <path>` the worker writes the current time to that file after a tick that reached
-  the database, at most every 10 s, and removes a stale one when it starts. A failed tick does not write it, and a
-  failed write is logged as `worker.heartbeat_failed` without stopping the jobs.
+  the database, at most every 10 s, and removes a stale one when it starts. A failed tick does not write it. The
+  write never holds up the jobs: a failed one is logged as `worker.heartbeat_failed` (at most once per 10 s) and the
+  jobs keep running, but the file then goes stale and the container is reported unhealthy, so look at that log line
+  before restarting a worker whose jobs still flow. With the option, `--poll-ms` is at most 30000, well within the
+  60 s the health check allows.
 - **Docker.** The `worker` service in `docker-compose.yml` (profile `app`) and in `deploy/docker-compose.prod.yml` runs
   the same image with `modunexo worker --heartbeat-file /tmp/modunexo-worker.alive`; its health check fails when that
   file is more than 60 s old.

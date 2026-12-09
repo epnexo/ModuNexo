@@ -159,7 +159,7 @@ export class Worker {
           const claimed = await this.tick();
           // A full batch means there may be more waiting: go again as soon as a slot is free.
           more = claimed.length > 0 && this.inFlight.size < this.o.concurrency;
-          await this.beat();
+          this.beat();
         } catch (error) {
           this.deps.log.error("worker.tick_failed", { error });
         }
@@ -173,14 +173,24 @@ export class Worker {
     return left;
   }
 
-  /** A heartbeat that fails must not count as a failed tick, nor stop the jobs. */
-  private async beat(): Promise<void> {
-    if (this.deps.heartbeat === undefined) return;
-    try {
-      await this.deps.heartbeat();
-    } catch (error) {
-      this.deps.log.warn("worker.heartbeat_failed", { error });
-    }
+  /** The heartbeat still running, if any: a slow write is never started twice, nor waited for. */
+  private beating: Promise<void> | undefined;
+
+  /**
+   * Starts the heartbeat without waiting for it, so a slow or hung write never holds up the jobs; while one is still
+   * running no other starts. A heartbeat that fails must not count as a failed tick, nor stop the jobs.
+   */
+  private beat(): void {
+    if (this.deps.heartbeat === undefined || this.beating !== undefined) return;
+    this.beating = (async () => {
+      try {
+        await this.deps.heartbeat!();
+      } catch (error) {
+        this.deps.log.warn("worker.heartbeat_failed", { error });
+      } finally {
+        this.beating = undefined;
+      }
+    })();
   }
 
   private sleep(signal: AbortSignal): Promise<void> {

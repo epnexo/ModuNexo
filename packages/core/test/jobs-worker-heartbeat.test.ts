@@ -82,6 +82,24 @@ describe("Worker.run heartbeat", () => {
     assert.ok(logged.some((l) => l.event === "worker.stopped"));
   });
 
+  it("keeps ticking while a heartbeat is still running, and does not start another one meanwhile", async () => {
+    let calls = 0;
+    let ticks = 0;
+    const { worker, logged } = makeWorker(
+      {
+        heartbeat: () => {
+          calls++;
+          return new Promise<void>(() => undefined); // a write that never returns
+        },
+      },
+      { recoverExpired: async () => (ticks++, 0) },
+    );
+    await runUntil(worker, () => ticks >= 5);
+    assert.ok(ticks >= 5, `only ${ticks} ticks: the loop waited for the heartbeat`);
+    assert.equal(calls, 1);
+    assert.ok(logged.some((l) => l.event === "worker.stopped"));
+  });
+
   it("runs without a heartbeat, as before", async () => {
     let ticks = 0;
     const { worker, logged } = makeWorker({}, { recoverExpired: async () => (ticks++, 0) });

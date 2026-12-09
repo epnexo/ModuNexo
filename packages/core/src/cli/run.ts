@@ -96,6 +96,7 @@ commands:
                                    run the background jobs of the enabled modules until stopped (SIGINT or SIGTERM);
                                    start it next to the web app, with the same DATABASE_URL and modules folder;
                                    --heartbeat-file writes the time of the last good tick there, for a health check
+                                   (with it, --poll-ms is at most 30000)
   actions list [--json]            what the enabled modules let an agent or a person do, with its risk and permission
   actions run <module>.<key> [--input <json>] [--actor <name>] [--via cli|mcp] [--json]
                                    a read action returns its rows; a write action run by a person queues the module's job at once
@@ -262,6 +263,8 @@ function checkWorkerOptions(values: Parsed["values"]): void {
   if (values["poll-ms"] !== undefined && wholeNumberIn(values["poll-ms"], 100, 60_000) === null) throw new UsageError("--poll-ms takes a whole number from 100 to 60000");
   if (values["grace-seconds"] !== undefined && wholeNumberIn(values["grace-seconds"], 1, 300) === null) throw new UsageError("--grace-seconds takes a whole number from 1 to 300");
   if (values["heartbeat-file"] !== undefined && (typeof values["heartbeat-file"] !== "string" || values["heartbeat-file"].trim() === "")) throw new UsageError("--heartbeat-file takes a file path");
+  // The health check marks the worker unhealthy when the file is 60 s old: a tick must come well within that.
+  if (values["heartbeat-file"] !== undefined && values["poll-ms"] !== undefined && Number(values["poll-ms"]) > 30_000) throw new UsageError("--poll-ms must be at most 30000 with --heartbeat-file (the health check allows 60 s)");
 }
 
 function checkJobsArguments(command: string, ids: string[], values: Parsed["values"]): void {

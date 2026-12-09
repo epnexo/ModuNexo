@@ -91,18 +91,28 @@ const HEARTBEAT_EVERY_MS = 10_000;
 /**
  * Removes a stale heartbeat file, so health reflects this process only, and returns a heartbeat that writes the current
  * time there, at most every HEARTBEAT_EVERY_MS. The write goes through a temporary file and a rename, so a reader never
- * sees half of it.
+ * sees half of it. A failed write counts as an attempt too: it is not tried again, nor logged again, before the period
+ * ends, and its temporary file is removed. A path that cannot be used at start is an error that names the option.
  */
-async function fileHeartbeat(file: string): Promise<() => Promise<void>> {
-  await rm(file, { force: true });
+export async function fileHeartbeat(file: string, clock: () => number = Date.now): Promise<() => Promise<void>> {
+  try {
+    await rm(file, { force: true });
+  } catch (error) {
+    throw new Error(`--heartbeat-file ${JSON.stringify(file)} cannot be used: ${error instanceof Error ? error.message : String(error)}`);
+  }
   let last = Number.NEGATIVE_INFINITY;
   return async () => {
-    const now = Date.now();
+    const now = clock();
     if (now - last < HEARTBEAT_EVERY_MS) return;
-    const temporary = `${file}.${process.pid}.tmp`;
-    await writeFile(temporary, `${new Date(now).toISOString()}\n`);
-    await rename(temporary, file);
     last = now;
+    const temporary = `${file}.${process.pid}.tmp`;
+    try {
+      await writeFile(temporary, `${new Date(now).toISOString()}\n`);
+      await rename(temporary, file);
+    } catch (error) {
+      await rm(temporary, { force: true }).catch(() => undefined);
+      throw error;
+    }
   };
 }
 
