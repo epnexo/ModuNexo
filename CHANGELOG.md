@@ -6,6 +6,8 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+
+## [0.12.0] - 2026-12-09
 - **Module packages are read with tar 8** (security): tar 7 had high-severity advisories in how it parses PAX headers and resolves links (symlink escapes, forged entry attributes, memory exhaustion), fixed only in tar 8. The package inspector now reads entries with tar 8's reader over the archive it gunzips and counts itself, so the size ceiling stays the same and every archive refused before is still refused (one over the entry limit now reports only that problem, and a refusal by the tar reader reads "the archive is damaged"). What follows the end-of-archive marker is no longer inflated at all, at inspection or when unpacking. New tests pin PAX paths (parent segments, absolute paths, newlines in a value), a global header that sets a link target, and a 512 MiB trailer after the marker. tar 8 needs Node 22 or later; the platform already requires Node 24.
 
 - **The worker has a health check**: `modunexo worker --heartbeat-file <path>` writes the time of its last tick that reached the database (at most every 10 s), and both compose files run the worker with it and mark it unhealthy when the file is more than 60 s old. Without the option nothing changes.
