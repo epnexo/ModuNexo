@@ -284,6 +284,7 @@ describe("cli: worker", () => {
         [["worker", "--grace-seconds", "0"], /--grace-seconds takes a whole number from 1 to 300/],
         [["worker", "--grace-seconds", "301"], /--grace-seconds takes a whole number from 1 to 300/],
         [["worker", "--heartbeat-file", ""], /--heartbeat-file takes a file path/],
+        [["worker", "--heartbeat-file", "/tmp/alive", "--poll-ms", "30001"], /--poll-ms must be at most 30000 with --heartbeat-file/],
         [["worker", "extra"], /takes no arguments/],
         [["worker", "--json"], /does not apply/],
       ] as Array<[string[], RegExp]>) {
