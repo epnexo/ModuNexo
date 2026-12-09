@@ -113,6 +113,65 @@ describe("Worker.run heartbeat", () => {
     assert.ok(logged.some((l) => l.event === "worker.heartbeat_failed"));
   });
 
+  it("keeps beating, with nothing left unhandled, when the log itself throws while reporting a failed heartbeat", async () => {
+    let calls = 0;
+    let warns = 0;
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const { worker } = makeWorker({
+        heartbeat: async () => {
+          calls++;
+          throw new Error("write failed");
+        },
+        log: {
+          info: () => undefined,
+          error: () => undefined,
+          warn: () => {
+            warns++;
+            throw new Error("log failed");
+          },
+        },
+      });
+      await runUntil(worker, () => calls >= 3);
+      await new Promise((resolve) => setImmediate(resolve)); // let a stray rejection surface
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+    assert.ok(calls >= 3, `the heartbeat was called ${calls} times: the guard stayed set after the log threw`);
+    assert.equal(warns, calls);
+    assert.deepEqual(unhandled, []);
+  });
+
+  it("starts the next heartbeat once the pending one settles", async () => {
+    let calls = 0;
+    let ticks = 0;
+    let settle: () => void = () => undefined;
+    const { worker } = makeWorker(
+      {
+        heartbeat: () => {
+          calls++;
+          return calls === 1 ? new Promise<void>((resolve) => (settle = resolve)) : Promise.resolve();
+        },
+      },
+      { recoverExpired: async () => (ticks++, 0) },
+    );
+    const controller = new AbortController();
+    const running = worker.run(controller.signal);
+    const until = async (done: () => boolean): Promise<void> => {
+      const deadline = Date.now() + 2000;
+      while (!done() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+    };
+    await until(() => ticks >= 3);
+    assert.equal(calls, 1, "a second heartbeat started while the first was pending");
+    settle();
+    await until(() => calls >= 2);
+    controller.abort();
+    await running;
+    assert.ok(calls >= 2, "no heartbeat started after the pending one settled");
+  });
+
   it("runs without a heartbeat, as before", async () => {
     let ticks = 0;
     const { worker, logged } = makeWorker({}, { recoverExpired: async () => (ticks++, 0) });
