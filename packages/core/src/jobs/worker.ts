@@ -182,15 +182,22 @@ export class Worker {
    */
   private beat(): void {
     if (this.deps.heartbeat === undefined || this.beating !== undefined) return;
-    this.beating = (async () => {
+    const heartbeat = this.deps.heartbeat;
+    const run = async (): Promise<void> => {
       try {
-        await this.deps.heartbeat!();
+        await heartbeat();
       } catch (error) {
         this.deps.log.warn("worker.heartbeat_failed", { error });
-      } finally {
-        this.beating = undefined;
       }
-    })();
+    };
+    // Cleared in a callback chained after the assignment: even a heartbeat that throws before its first await can
+    // never leave the guard set.
+    this.beating = run()
+      .finally(() => {
+        this.beating = undefined;
+      })
+      // Even a log that throws while reporting the failure must not leave a rejection nobody handles.
+      .catch(() => undefined);
   }
 
   private sleep(signal: AbortSignal): Promise<void> {
