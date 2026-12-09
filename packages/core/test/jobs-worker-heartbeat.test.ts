@@ -100,6 +100,19 @@ describe("Worker.run heartbeat", () => {
     assert.ok(logged.some((l) => l.event === "worker.stopped"));
   });
 
+  it("keeps calling a heartbeat that throws before it ever waits (a plain function, not an async one)", async () => {
+    let calls = 0;
+    const { worker, logged } = makeWorker({
+      heartbeat: () => {
+        calls++;
+        throw new Error("thrown at once");
+      },
+    });
+    await runUntil(worker, () => calls >= 3);
+    assert.ok(calls >= 3, `the heartbeat was called ${calls} times: the guard stayed set`);
+    assert.ok(logged.some((l) => l.event === "worker.heartbeat_failed"));
+  });
+
   it("runs without a heartbeat, as before", async () => {
     let ticks = 0;
     const { worker, logged } = makeWorker({}, { recoverExpired: async () => (ticks++, 0) });
