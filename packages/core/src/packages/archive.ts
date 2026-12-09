@@ -51,6 +51,8 @@ function pathProblem(path: string, limits: ArchiveLimits): string | null {
   if (path.includes("\\")) return `${shown}: backslashes are not allowed in a path`;
   if (path.startsWith("/") || /^[A-Za-z]:/.test(path)) return `${shown}: absolute paths are not allowed`;
   if (path.length > limits.pathLength) return `${shown}: the path is too long (over ${limits.pathLength} characters)`;
+  // A folder ends with one slash; any other empty segment ("a//b") is refused here, not later by the extractor.
+  if (path.replace(/\/$/, "").split("/").includes("")) return `${shown}: a path must not contain an empty segment`;
   const segments = path.split("/").filter((segment) => segment !== "");
   if (segments.includes("..")) return `${shown}: a path must not contain a ".." segment`;
   if (segments.includes(".")) return `${shown}: a path must not contain a "." segment`;
@@ -66,7 +68,7 @@ class TooBig extends Error {}
  * inflated to the end. The tar reader asks for input only as it needs it and stops at the end-of-archive marker; it
  * then closes this generator, which destroys both streams, so what follows the marker is never inflated at all.
  */
-async function* inflated(file: string, ceiling: number, state: { tooBig: boolean }): AsyncGenerator<Uint8Array> {
+async function* inflated(file: string, ceiling: number, state: { tooBig: boolean; sawData: boolean }): AsyncGenerator<Uint8Array> {
   const source = createReadStream(file);
   const gunzip = createGunzip();
   source.on("error", (error) => gunzip.destroy(error));
@@ -80,6 +82,8 @@ async function* inflated(file: string, ceiling: number, state: { tooBig: boolean
         state.tooBig = true;
         throw new TooBig();
       }
+      // Only zeros (end-of-archive blocks) make an empty archive; anything else that yields no entry is damaged.
+      if (!state.sawData && chunk.some((byte) => byte !== 0)) state.sawData = true;
       yield chunk;
     }
   } finally {
@@ -150,7 +154,7 @@ export async function inspectArchive(file: string, limits: ArchiveLimits = ARCHI
     entries.push({ path: isDir ? `${segments.join("/")}/` : segments.join("/"), type: isDir ? "dir" : "file", size });
   };
 
-  const state = { tooBig: false };
+  const state = { tooBig: false, sawData: false };
   // The archive could not be read to its end: what was found is not the whole story, so it is never called empty.
   let unreadable = false;
   try {
@@ -173,9 +177,11 @@ export async function inspectArchive(file: string, limits: ArchiveLimits = ARCHI
 
   if (overFiles) note(`the archive has more than ${limits.files} entries`);
   if (overBytes) note(`the unpacked size exceeds ${limits.unpackedBytes} bytes`);
-  if (count === 0 && !unreadable) {
+  if (count === 0 && !unreadable && !state.sawData) {
     problems.length = 0;
     note("the archive is empty");
+  } else if (count === 0 && !unreadable && problems.length === 0) {
+    note("the archive is damaged: no entry could be read");
   }
   if (roots.size > 1) note(`a package has exactly one top-level folder; this one has ${roots.size}: ${[...roots].map((r) => JSON.stringify(r)).join(", ")}`);
   if (problems.length >= MAX_PROBLEMS) problems.push("(more problems were found and are not listed)");
