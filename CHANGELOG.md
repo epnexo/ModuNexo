@@ -6,6 +6,7 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+- **The package inspector refuses an empty path segment and never calls a damaged archive empty**: a name like `package//x` is refused at inspection (the extractor used to refuse it only afterwards), and an archive that yields no entry is called empty only when it holds nothing but end-of-archive blocks; one cut inside its first header, or with no tar inside the gzip, is reported as damaged. New tests also pin that a global PAX comment (as `git archive` writes) is accepted and that a long name given by a PAX path is the one inspected.
 - **The worker's heartbeat never holds up the jobs**: the write runs in the background (a slow or hung write is not waited for and not started twice), a failing write is retried and logged at most once per 10 s and leaves no temporary file, a path that cannot be used names `--heartbeat-file`, and `--poll-ms` is at most 30000 with `--heartbeat-file` so a healthy worker always beats within the 60 s the health check allows.
 
 ## [0.12.0] - 2026-12-09

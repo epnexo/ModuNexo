@@ -279,3 +279,42 @@ describe("the end-of-archive marker", () => {
     assert.equal(readFileSync(join(destination, "migrations", "0001_init.sql"), "utf8"), "create table t (id int);");
   });
 });
+
+describe("follow-ups of the tar 8 review", () => {
+  it("refuses an empty segment in a path, which the extractor would refuse only after inspection", async () => {
+    const problems = await problemsOf([{ name: "package/", type: "5" }, { name: "package//x.txt", data: "x" }]);
+    assert.match(problems, /empty segment/);
+  });
+
+  it("never calls an archive cut inside its first header empty", async () => {
+    const file = join(dir, "cut-header.tgz");
+    writeFileSync(file, gzipSync(tarBytes(GOOD).subarray(0, 300)));
+    const result = await inspectArchive(file);
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.doesNotMatch(result.problems.join("\n"), /empty/);
+      assert.match(result.problems.join("\n"), /damaged/);
+    }
+  });
+
+  it("still calls an archive of only end-of-archive blocks empty", async () => {
+    const result = await inspectArchive(archive([]));
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.deepEqual(result.problems, ["the archive is empty"]);
+  });
+
+  it("accepts a global PAX comment, as git archive writes", async () => {
+    const result = await inspectArchive(archive([{ name: "pax_global_header", type: "g", pax: { comment: "0123456789abcdef" } }, ...GOOD]));
+    assert.equal(result.ok, true, JSON.stringify(result));
+  });
+
+  it("inspects a long name given by a PAX path, not the short one in the plain header", async () => {
+    const long = `package/${"a".repeat(120)}.txt`;
+    const result = await inspectArchive(archive([...GOOD, { name: "package/short.txt", data: "x", pax: { path: long } }]));
+    assert.equal(result.ok, true, JSON.stringify(result));
+    if (result.ok) {
+      assert.ok(result.entries.some((entry) => entry.path === long));
+      assert.ok(!result.entries.some((entry) => entry.path === "package/short.txt"));
+    }
+  });
+});
