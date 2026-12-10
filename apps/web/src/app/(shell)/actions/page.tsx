@@ -31,6 +31,7 @@ export default async function ActionsPage() {
       <div className="flex max-w-xl flex-col gap-2">
         <div className="page-header">
           <h1 className="text-2xl font-semibold tracking-tight">Actions</h1>
+        
         </div>
         <p className="text-muted">Only an administrator can decide what an agent proposes.</p>
       </div>
@@ -44,19 +45,19 @@ export default async function ActionsPage() {
   const view = buildActionsView({ catalog, proposals, can: (permission) => subjectCan(viewer.subject, permission) });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-10">
-      <div className="flex flex-col gap-1">
-        <div className="page-header">
+    <div className="flex max-w-4xl flex-col gap-8">
+      <div className="page-header">
+        <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Actions</h1>
-        </div>
         <p className="text-muted">What the modules let an agent do. An agent can only propose a change: it waits here for a person to approve it, and expires after seven days.</p>
+        </div>
       </div>
 
       <section aria-labelledby="waiting-heading" data-guard className="flex flex-col gap-3">
         <h2 id="waiting-heading" className="section-title m-0">
           Waiting for a decision
         </h2>
-        {view.waiting.length === 0 ? <p className="empty">Nothing is waiting.</p> : null}
+        {view.waiting.length === 0 ? <p className="card card-raised empty">Nothing is waiting.</p> : null}
         {view.waiting.map((row) => (
           <article key={row.id} className="card card-raised flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -75,7 +76,7 @@ export default async function ActionsPage() {
         <h2 id="run-heading" className="section-title m-0">
           Run an action
         </h2>
-        {view.runnable.length === 0 ? <p className="empty">No enabled module offers an action yet.</p> : null}
+        {view.runnable.length === 0 ? <p className="card card-raised empty">No enabled module offers an action yet.</p> : null}
         {view.runnable.map((action) => (
           <RunActionForm key={action.ref} action={action} />
         ))}
@@ -85,7 +86,7 @@ export default async function ActionsPage() {
         <h2 id="history-heading" className="section-title m-0">
           What happened
         </h2>
-        {view.history.length === 0 ? <p className="empty">Nothing yet.</p> : null}
+        {view.history.length === 0 ? <p className="card card-raised empty">Nothing yet.</p> : null}
         {view.history.length === 0 ? null : (
           <div className="table-scroll">
             <table className="data-table">

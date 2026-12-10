@@ -122,7 +122,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         };
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex max-w-4xl flex-col gap-8">
       <div className="page-header">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
@@ -137,54 +137,68 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         label="Settings"
         tabs={[
           { id: "profile", label: "Profile", content: (<>
-      <section aria-labelledby="profile-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
-        <div className="flex flex-col gap-1">
+      <section aria-labelledby="profile-heading" className="card card-raised admin-panel">
+        <header className="admin-panel-header">        <div className="flex flex-col gap-1">
           <h2 id="profile-heading" className="text-lg font-semibold tracking-tight">
             Profile
           </h2>
           <p className="text-sm text-muted">Who this platform belongs to. It replaces the default name in the sidebar, the sign-in page and the page titles.</p>
         </div>
+        </header>
+        <div className="admin-panel-body">
         <BrandForm mode="edit" initial={brand.profile} logo={brand.logo} canWrite={viewer.canWrite} />
         {brand.profile === null ? null : <ResetIdentity name={brand.profile.name} />}
+        </div>
       </section>
 
           </>) },
           { id: "appearance", label: "Appearance", content: (<>
-      <section aria-labelledby="appearance-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
-        <h2 id="appearance-heading" className="text-lg font-semibold tracking-tight">
+      <section aria-labelledby="appearance-heading" className="card card-raised admin-panel">
+        <header className="admin-panel-header">        <h2 id="appearance-heading" className="text-lg font-semibold tracking-tight">
           Appearance
         </h2>
+        </header>
+        <div className="admin-panel-body">
         <AppearanceForm initial={appearance.platform} canWrite={viewer.canWrite} />
+        </div>
       </section>
 
-      <section aria-labelledby="custom-css-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
-        <div className="flex flex-col gap-1">
+      <section aria-labelledby="custom-css-heading" className="card card-raised admin-panel">
+        <header className="admin-panel-header">        <div className="flex flex-col gap-1">
           <h2 id="custom-css-heading" className="text-lg font-semibold tracking-tight">
             Custom CSS
           </h2>
           <p className="text-sm text-muted">Advanced. Your own touches on top of the platform&apos;s look, for every user. It is checked line by line before it is saved.</p>
         </div>
+        </header>
+        <div className="admin-panel-body">
         <CustomCssForm initial={customCss} canWrite={viewer.canWrite} safeMode={safeMode} />
+        </div>
       </section>
 
       {ownCss === null ? null : (
-        <section aria-labelledby="my-css-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
-          <div className="flex flex-col gap-1">
+        <section aria-labelledby="my-css-heading" className="card card-raised admin-panel">
+        <header className="admin-panel-header">          <div className="flex flex-col gap-1">
             <h2 id="my-css-heading" className="text-lg font-semibold tracking-tight">
               My custom CSS
             </h2>
             <p className="text-sm text-muted">Only for your account, on top of the company&apos;s. Nobody else sees it, and it follows the same checks.</p>
           </div>
+        </header>
+        <div className="admin-panel-body">
           <CustomCssForm initial={ownCss} canWrite endpoint="/api/settings/appearance/my-css" fieldId="my-css" saveLabel="Save my custom CSS" safeMode={safeMode} />
+        </div>
         </section>
       )}
 
           </>) },
           { id: "security", label: "Security", content: (<>
-      <section aria-labelledby="security-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
-        <h2 id="security-heading" className="text-lg font-semibold tracking-tight">
+      <section aria-labelledby="security-heading" className="card card-raised admin-panel">
+        <header className="admin-panel-header">        <h2 id="security-heading" className="text-lg font-semibold tracking-tight">
           Security
         </h2>
+        </header>
+        <div className="admin-panel-body">
         {cookiesAreSecure() ? null : (
           <p role="note" className="max-w-xl rounded-md bg-warning-soft px-3 py-2 text-sm">
             Session cookies are not marked Secure because <code className="font-mono">WEB_PUBLIC_URL</code> is not an https address. That is fine on a trusted
@@ -193,6 +207,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </p>
         )}
         <SecurityForm initial={trustedProxies.list} invalidStored={trustedProxies.invalid} canWrite={viewer.canWrite} />
+        </div>
       </section>
 
           </>) },

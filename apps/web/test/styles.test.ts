@@ -267,3 +267,10 @@ describe("density", () => {
     }
   });
 });
+
+describe("admin panel styling", () => {
+  it("defines separated panel headers and bodies using shared tokens", () => {
+    assert.match(globals, /\.admin-panel-header\s*\{[^}]*border-bottom:[^}]*var\(--border\)/);
+    assert.match(globals, /\.admin-panel-body\s*\{[^}]*padding:[^}]*var\(--card-pad\)/);
+  });
+});
