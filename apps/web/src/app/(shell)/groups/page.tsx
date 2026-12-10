@@ -17,7 +17,9 @@ export default async function GroupsPage() {
   if (!viewer.canWrite) {
     return (
       <div className="flex max-w-xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
+        <div className="page-header">
+          <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
+        </div>
         <p className="text-muted">Only an administrator can manage groups.</p>
       </div>
     );
@@ -31,7 +33,9 @@ export default async function GroupsPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
+        <div className="page-header">
+          <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
+        </div>
         <p className="text-muted">Groups are the titled blocks of the sidebar. A module sits under the group you choose here; a module with none keeps the group its own manifest names, if any.</p>
       </div>
       <GroupsManager

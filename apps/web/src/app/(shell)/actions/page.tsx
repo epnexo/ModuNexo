@@ -29,7 +29,9 @@ export default async function ActionsPage() {
   if (!viewer.canWrite) {
     return (
       <div className="flex max-w-xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Actions</h1>
+        <div className="page-header">
+          <h1 className="text-2xl font-semibold tracking-tight">Actions</h1>
+        </div>
         <p className="text-muted">Only an administrator can decide what an agent proposes.</p>
       </div>
     );
@@ -44,7 +46,9 @@ export default async function ActionsPage() {
   return (
     <div className="flex max-w-4xl flex-col gap-10">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Actions</h1>
+        <div className="page-header">
+          <h1 className="text-2xl font-semibold tracking-tight">Actions</h1>
+        </div>
         <p className="text-muted">What the modules let an agent do. An agent can only propose a change: it waits here for a person to approve it, and expires after seven days.</p>
       </div>
 
@@ -54,7 +58,7 @@ export default async function ActionsPage() {
         </h2>
         {view.waiting.length === 0 ? <p className="empty">Nothing is waiting.</p> : null}
         {view.waiting.map((row) => (
-          <article key={row.id} className="card flex flex-col gap-3">
+          <article key={row.id} className="card card-raised flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="section-title m-0">{row.label}</h3>
               <span className="badge badge-warning">{row.risk}</span>
