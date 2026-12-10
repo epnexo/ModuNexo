@@ -6,6 +6,8 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+
+## [0.13.0] - 2026-12-10
 - **A shared page kit for the platform and every module**: new classes `page-header` (with `page-header-tools`), `card-raised`, `kpi` (`kpi-tile`, `kpi-ring`, tones `kpi-success`/`kpi-warning`/`kpi-danger`), `status-dot` (`-on` pulses unless motion is reduced, `-warn`), `toggle`, and `option-grid` with `option-card` (`option-card-danger`), `kpi-grid`, `kpi-value` and `avatar`. They draw only from the existing tokens, are declared once in the components layer, and rename or remove nothing, so current screens and modules look the same until they opt in. New tests pin each class.
 
 ## [0.12.1] - 2026-12-09
