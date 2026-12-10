@@ -528,6 +528,13 @@ are and look like the rest of the platform, or set its own value on its root ele
 `--card-pad: 1rem`, or its own accent) and keep every other default: the spacing variables are `--layout-gap`
 (between blocks), `--card-pad`, `--card-gap` and `--card-radius`.
 
+Shared page kit, in the platform's components layer so every module inherits it (change a rule or token there and all the
+modules that use it change; add a module class, with the module's prefix, only for something no other module needs):
+`page-header` (title and line, actions in `page-header-tools`), `card-raised`, `kpi` (an icon `kpi-tile`, a label and a value,
+an optional `kpi-ring` with `--kpi-ring: 75%`; tone with `kpi-success`, `kpi-warning` or `kpi-danger`), `status-dot`
+(`status-dot-on` pulses unless motion is reduced, `status-dot-warn`), `toggle` (a switch checkbox) and `option-grid` with
+`option-card` (`option-card-danger` for an irreversible choice).
+
 ### Who gets in
 
 Every request goes through `src/proxy.ts`, which gathers four facts (the sign-in mode, whether there is a valid
