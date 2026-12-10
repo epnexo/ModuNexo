@@ -533,7 +533,7 @@ modules that use it change; add a module class, with the module's prefix, only f
 `page-header` (title and line, actions in `page-header-tools`), `card-raised`, `kpi` (an icon `kpi-tile`, a label and a value,
 an optional `kpi-ring` with `--kpi-ring: 75%`; tone with `kpi-success`, `kpi-warning` or `kpi-danger`), `status-dot`
 (`status-dot-on` pulses unless motion is reduced, `status-dot-warn`), `toggle` (a switch checkbox) and `option-grid` with
-`option-card` (`option-card-danger` for an irreversible choice).
+`option-card` (`option-card-danger` for an irreversible choice), and `avatar` (two letters in a circle beside a name).
 
 ### Who gets in
 
