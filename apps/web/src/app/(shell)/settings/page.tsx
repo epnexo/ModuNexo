@@ -122,7 +122,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         };
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex max-w-7xl flex-col gap-8">
       <div className="page-header">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>

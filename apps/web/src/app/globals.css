@@ -358,6 +358,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Module forms can use wider screens without producing unreadably long help lines. */
+  .module-setting-input { width: 100%; max-width: 48rem; }
+  .module-setting-help { max-width: 72ch; }
+  .module-endpoint-url { flex-basis: 100%; }
+  @media (min-width: 48rem) { .module-endpoint-url { flex: 1 1 12rem; } }
+
   .admin-panel { overflow: hidden; padding: 0; }
   .admin-panel-header { padding: 0.875rem var(--card-pad); border-bottom: 1px solid var(--border); }
   .admin-panel-body { display: flex; flex-direction: column; gap: 1rem; padding: var(--card-pad); }

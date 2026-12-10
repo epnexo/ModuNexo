@@ -274,3 +274,20 @@ describe("admin panel styling", () => {
     assert.match(globals, /\.admin-panel-body\s*\{[^}]*padding:[^}]*var\(--card-pad\)/);
   });
 });
+
+describe("module settings layout", () => {
+  it("provides room for module settings while keeping help readable", () => {
+    const page = readFileSync(new URL("../src/app/(shell)/settings/page.tsx", import.meta.url), "utf8");
+    const form = readFileSync(new URL("../src/components/settings/module-settings.tsx", import.meta.url), "utf8");
+    assert.match(page, /max-w-7xl/);
+    assert.match(form, /module-setting-input/);
+    assert.match(globals, /\.module-setting-input\s*\{[^}]*max-width:/);
+    assert.match(globals, /\.module-setting-help\s*\{[^}]*max-width:/);
+  });
+});
+
+it("lets module endpoint addresses occupy a full row on narrow screens", () => {
+  const access = readFileSync(new URL("../src/components/settings/api-access.tsx", import.meta.url), "utf8");
+  assert.match(access, /module-endpoint-url/);
+  assert.match(globals, /\.module-endpoint-url\s*\{[^}]*flex-basis:\s*100%/);
+});

@@ -181,7 +181,7 @@ export function ApiAccess({ moduleId, name, view, canWrite }: { moduleId: string
             {view.endpoints.map((endpoint) => (
               <li key={`${endpoint.method} ${endpoint.url}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
                 <span className="w-16 shrink-0 rounded-md border border-border px-1.5 py-0.5 text-center font-mono text-xs">{endpoint.method}</span>
-                <code className="min-w-0 flex-1 break-all font-mono text-xs">{endpoint.url}</code>
+                <code className="module-endpoint-url min-w-0 break-all font-mono text-xs">{endpoint.url}</code>
                 <span className="text-xs text-muted">{endpoint.scopeLabel}</span>
                 <CopyButton text={endpoint.url} label={`${endpoint.method} ${endpoint.url}`} />
               </li>

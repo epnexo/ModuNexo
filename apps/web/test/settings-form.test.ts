@@ -96,3 +96,19 @@ describe("moduleAppearanceBody", () => {
     }
   });
 });
+
+describe("setting help", () => {
+  it("keeps short descriptions visible and splits long descriptions without losing text", async () => {
+    const { splitSettingHelp } = await import("../src/server/setting-help.ts");
+    assert.deepEqual(splitSettingHelp("Short help."), { summary: "Short help.", details: "" });
+    const first = "Enter the platform address.";
+    const rest = "More detail. ".repeat(18).trim();
+    assert.deepEqual(splitSettingHelp(`${first} ${rest}`), { summary: first, details: rest });
+    const firstWithAbbreviation = "Enter an address, e.g. Example.com, for this service.";
+    assert.equal(splitSettingHelp(`${firstWithAbbreviation} ${"Additional setup information. ".repeat(8)}`).summary, firstWithAbbreviation);
+    const single = "Enter a configuration value " + "with additional instructions, ".repeat(9).trim();
+    const split = splitSettingHelp(single);
+    assert.ok(split.details);
+    assert.equal(`${split.summary} ${split.details}`, single);
+  });
+});
