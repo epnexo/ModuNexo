@@ -43,7 +43,7 @@ export function AlertsList({ alerts }: { alerts: AlertRow[] }) {
           ))}
         </div>
       ) : null}
-      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+      <ul className="card-raised flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
         {shown.map((alert) => (
           <li key={alert.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
             <span className={`badge ${SEVERITY_BADGE[alert.severity]} shrink-0`}>{SEVERITY_LABEL[alert.severity]}</span>

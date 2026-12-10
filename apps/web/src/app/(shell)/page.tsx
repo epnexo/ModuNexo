@@ -73,11 +73,32 @@ export default async function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <div className="page-header">
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <div className="page-header-tools">
+            <LiveRefresh />
+          </div>
+        </div>
         <p role="status" className={`max-w-xl rounded-md px-3 py-2 text-sm font-medium ${TONE[view.headline.tone]}`}>
           {view.headline.text}
         </p>
-        <LiveRefresh />
+      </div>
+
+      <div className="stats" aria-label="Summary">
+        <div className={`kpi ${view.alerts.length === 0 ? "kpi-success" : "kpi-warning"}`}>
+          <div>
+            <p className="stat-label">Open alerts</p>
+            <p className="text-2xl font-bold leading-tight">{view.alerts.length}</p>
+            <p className="stat-sub">{view.alerts.filter((alert) => alert.act !== null).length} need action</p>
+          </div>
+        </div>
+        <div className="kpi">
+          <div>
+            <p className="stat-label">Modules reporting</p>
+            <p className="text-2xl font-bold leading-tight">{view.modules.length}</p>
+            <p className="stat-sub">{view.silent.length === 0 ? "all report here" : `${view.silent.length} not reporting`}</p>
+          </div>
+        </div>
       </div>
 
       {view.alerts.length === 0 ? null : (
@@ -119,7 +140,7 @@ export default async function DashboardPage() {
           {view.activity.length === 0 ? (
             <p className="text-sm text-muted">No activity yet.</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+            <ul className="card-raised flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
               {view.activity.map((entry, index) => (
                 <li key={index} className="flex flex-wrap items-center gap-x-3 px-4 py-2 text-sm">
                   <Link className={`${link} min-w-0 flex-1 break-all`} href={entry.href}>
