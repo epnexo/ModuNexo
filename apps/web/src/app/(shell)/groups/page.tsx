@@ -19,6 +19,7 @@ export default async function GroupsPage() {
       <div className="flex max-w-xl flex-col gap-2">
         <div className="page-header">
           <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
+        
         </div>
         <p className="text-muted">Only an administrator can manage groups.</p>
       </div>
@@ -31,12 +32,12 @@ export default async function GroupsPage() {
   const names = new Map(enabledManifests.map((manifest) => [manifest.id, manifest.name]));
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <div className="page-header">
+    <div className="flex max-w-4xl flex-col gap-8">
+      <div className="page-header">
+        <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
-        </div>
         <p className="text-muted">Groups are the titled blocks of the sidebar. A module sits under the group you choose here; a module with none keeps the group its own manifest names, if any.</p>
+        </div>
       </div>
       <GroupsManager
         groups={overview.groups.map(({ id, name, moduleCount }) => ({ id, name, moduleCount }))}

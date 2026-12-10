@@ -60,7 +60,7 @@ export function GroupsManager({ groups, modules }: { groups: GroupItem[]; module
         </p>
       )}
 
-      <section aria-labelledby="groups-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="groups-heading" className="card card-raised flex flex-col gap-3">
         <h2 id="groups-heading" className="text-lg font-semibold tracking-tight">
           Groups
         </h2>
@@ -71,7 +71,7 @@ export function GroupsManager({ groups, modules }: { groups: GroupItem[]; module
             </label>
             <input id="new-group" value={name} maxLength={40} disabled={busy} onChange={(event) => setName(event.target.value)} placeholder="Sales" className={field} />
           </div>
-          <button type="submit" disabled={busy || name.trim() === ""} className={`${button} bg-accent text-accent-foreground hover:bg-accent-hover`}>
+          <button type="submit" disabled={busy || name.trim() === ""} className={`btn btn-primary`}>
             {busy ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : null}
             Add
           </button>
@@ -87,7 +87,7 @@ export function GroupsManager({ groups, modules }: { groups: GroupItem[]; module
         )}
       </section>
 
-      <section aria-labelledby="modules-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="modules-heading" className="card card-raised flex flex-col gap-3">
         <h2 id="modules-heading" className="text-lg font-semibold tracking-tight">
           Modules
         </h2>

@@ -358,6 +358,10 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .admin-panel { overflow: hidden; padding: 0; }
+  .admin-panel-header { padding: 0.875rem var(--card-pad); border-bottom: 1px solid var(--border); }
+  .admin-panel-body { display: flex; flex-direction: column; gap: 1rem; padding: var(--card-pad); }
+
   /* A person or thing as two letters in a circle: `<span class="avatar" aria-hidden="true">LM</span>`, usually beside a name. */
   .avatar {
     display: inline-grid;
