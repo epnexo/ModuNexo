@@ -130,7 +130,7 @@ describe("components every module can use", () => {
   });
 
   it("ships the shared page kit once each: header, KPI, raised card, status dot, toggle and option cards", () => {
-    for (const selector of [".page-header", ".page-header-tools", ".kpi", ".kpi-value", ".kpi-tile", ".kpi-ring", ".card-raised", ".status-dot", ".toggle", ".option-grid", ".option-card"]) {
+    for (const selector of [".page-header", ".page-header-tools", ".kpi", ".kpi-value", ".kpi-tile", ".kpi-ring", ".avatar", ".card-raised", ".status-dot", ".toggle", ".option-grid", ".option-card"]) {
       assert.notEqual(rule(selector), "", `${selector} is defined`);
       assert.equal(layer.split(new RegExp(`${selector.replace(/[.[\]()|]/g, "\\$&")}\\s*\\{`)).length - 1, 1, `${selector} is declared once`);
     }

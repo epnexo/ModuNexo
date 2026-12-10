@@ -358,6 +358,22 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A person or thing as two letters in a circle: `<span class="avatar" aria-hidden="true">LM</span>`, usually beside a name. */
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin-right: 0.625rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-size: 0.75rem;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
   /* A live dot: on pulses (an upload in the last minutes), warn is amber, the plain one is idle. */
   .status-dot {
     --dot-tone: var(--muted-foreground);
