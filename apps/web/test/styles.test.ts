@@ -130,10 +130,16 @@ describe("components every module can use", () => {
   });
 
   it("ships the shared page kit once each: header, KPI, raised card, status dot, toggle and option cards", () => {
-    for (const selector of [".page-header", ".page-header-tools", ".kpi", ".kpi-tile", ".kpi-ring", ".card-raised", ".status-dot", ".toggle", ".option-grid", ".option-card"]) {
+    for (const selector of [".page-header", ".page-header-tools", ".kpi", ".kpi-value", ".kpi-tile", ".kpi-ring", ".card-raised", ".status-dot", ".toggle", ".option-grid", ".option-card"]) {
       assert.notEqual(rule(selector), "", `${selector} is defined`);
       assert.equal(layer.split(new RegExp(`${selector.replace(/[.[\]()|]/g, "\\$&")}\\s*\\{`)).length - 1, 1, `${selector} is declared once`);
     }
+  });
+
+  it("lays the figures of a page out four across, two on a tablet and one on a phone", () => {
+    assert.match(rule(".kpi-grid"), /repeat\(4,/);
+    assert.match(layer, /@media \(max-width: 1100px\)\s*\{\s*\.kpi-grid\s*\{[^}]*repeat\(2,/);
+    assert.match(layer, /@media \(max-width: 600px\)\s*\{\s*\.kpi-grid\s*\{[^}]*minmax\(0, 1fr\)/);
   });
 
   it("tones a KPI through --kpi-tone and draws its ring from a percentage variable, with the platform default", () => {

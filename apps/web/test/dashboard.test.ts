@@ -94,7 +94,7 @@ describe("buildDashboard: figures, silent modules and the platform block", () =>
       overview: overview({ modules: { enabled: 3, disabled: 1 }, jobs: { queued: 2, running: 1 }, activity: [{ at: minutesAgo(2), moduleId: "inbox", text: "inbox.message.received", href: "/status" }] }),
       now: NOW,
     });
-    assert.deepEqual(view.platform, { modules: "3 enabled, 1 disabled", jobs: "2 queued, 1 running" });
+    assert.deepEqual(view.platform, { modules: "3 enabled, 1 disabled", jobs: "2 queued, 1 running", enabled: 3, disabled: 1, queued: 2, running: 1 });
     assert.deepEqual(view.activity.map((entry) => [entry.text, entry.when, entry.href]), [["inbox.message.received", "2 min ago", "/status"]]);
   });
 

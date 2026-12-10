@@ -301,6 +301,28 @@
     background: var(--surface);
     box-shadow: var(--shadow-raised);
   }
+  /* The figures of a page in one row: four across, two on a tablet, one on a phone. */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--layout-gap);
+  }
+  @media (max-width: 1100px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .kpi-value {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
   .kpi-success {
     --kpi-tone: var(--success);
   }

@@ -1,4 +1,5 @@
 import { EventService } from "@modunexo/core/events";
+import { Clock, OctagonAlert, Package } from "lucide-react";
 import { FileService, defaultFileStorage } from "@modunexo/core/files";
 import { JOB_STATUSES, JobService } from "@modunexo/core/jobs";
 import { CORE_VERSION } from "@modunexo/core/version";
@@ -75,25 +76,34 @@ export default async function StatusPage() {
         <p className="text-muted">What the platform is doing in the background. Reload the page to see it again.</p>
       </div>
 
-      <div className="stats" aria-label="Summary">
+      <div className="kpi-grid" aria-label="Summary">
         <div className="kpi">
-          <div>
+          <span className="kpi-tile">
+            <Clock aria-hidden className="size-5" />
+          </span>
+          <div className="min-w-0">
             <p className="stat-label">Queued jobs</p>
-            <p className="text-2xl font-bold leading-tight">{counts.reduce((sum, entry) => sum + (entry.counts.queued ?? 0), 0)}</p>
+            <p className="kpi-value">{counts.reduce((sum, entry) => sum + (entry.counts.queued ?? 0), 0)}</p>
             <p className="stat-sub">{counts.reduce((sum, entry) => sum + (entry.counts.running ?? 0), 0)} running</p>
           </div>
         </div>
         <div className={`kpi ${counts.some((entry) => entry.counts.dead > 0) ? "kpi-danger" : "kpi-success"}`}>
-          <div>
+          <span className="kpi-tile">
+            <OctagonAlert aria-hidden className="size-5" />
+          </span>
+          <div className="min-w-0">
             <p className="stat-label">Dead jobs</p>
-            <p className="text-2xl font-bold leading-tight">{counts.reduce((sum, entry) => sum + (entry.counts.dead ?? 0), 0)}</p>
+            <p className="kpi-value">{counts.reduce((sum, entry) => sum + (entry.counts.dead ?? 0), 0)}</p>
             <p className="stat-sub">ran out of attempts</p>
           </div>
         </div>
         <div className="kpi">
-          <div>
+          <span className="kpi-tile">
+            <Package aria-hidden className="size-5" />
+          </span>
+          <div className="min-w-0">
             <p className="stat-label">Version</p>
-            <p className="text-2xl font-bold leading-tight">{CORE_VERSION}</p>
+            <p className="kpi-value">{CORE_VERSION}</p>
             <p className="stat-sub">Modunexo</p>
           </div>
         </div>
