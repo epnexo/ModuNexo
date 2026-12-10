@@ -129,6 +129,31 @@ describe("components every module can use", () => {
     assert.match(layer, /@media \(max-width: 900px\)\s*\{\s*\.stats\s*\{[^}]*repeat\(2,/);
   });
 
+  it("ships the shared page kit once each: header, KPI, raised card, status dot, toggle and option cards", () => {
+    for (const selector of [".page-header", ".page-header-tools", ".kpi", ".kpi-tile", ".kpi-ring", ".card-raised", ".status-dot", ".toggle", ".option-grid", ".option-card"]) {
+      assert.notEqual(rule(selector), "", `${selector} is defined`);
+      assert.equal(layer.split(new RegExp(`${selector.replace(/[.[\]()|]/g, "\\$&")}\\s*\\{`)).length - 1, 1, `${selector} is declared once`);
+    }
+  });
+
+  it("tones a KPI through --kpi-tone and draws its ring from a percentage variable, with the platform default", () => {
+    assert.match(rule(".kpi"), /--kpi-tone:\s*var\(--accent\)/);
+    assert.match(rule(".kpi-ring"), /conic-gradient\([^)]*var\(--kpi-tone\)[^)]*var\(--kpi-ring,\s*0%\)/);
+    for (const tone of [".kpi-success", ".kpi-warning", ".kpi-danger"]) assert.notEqual(rule(tone), "", `${tone} is defined`);
+  });
+
+  it("raises a card with the shadow token and pulses the live dot only when motion is allowed", () => {
+    assert.match(rule(".card-raised"), /box-shadow:\s*var\(--shadow-raised\)/);
+    assert.match(layer, /\.status-dot-on\s*\{[^}]*animation:/);
+    assert.match(layer, /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.status-dot-on\s*\{[^}]*animation:\s*none/);
+  });
+
+  it("makes the toggle and the option card keyboard-visible and marks a checked option by more than colour", () => {
+    assert.match(layer, /\.toggle:focus-visible/);
+    assert.match(layer, /\.option-card:has\(input:checked\)/);
+    assert.match(layer, /\.option-card-danger/);
+  });
+
   it("gives errors and information their own tones, and warnings the default", () => {
     assert.match(rule(".notice"), /--warning-soft/);
     assert.match(rule(".notice-error"), /--danger-soft/);

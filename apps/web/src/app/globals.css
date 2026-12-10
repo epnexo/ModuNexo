@@ -212,6 +212,7 @@
     transform: translateY(-1px) rotate(-45deg);
   }
   @media (pointer: coarse) {
+    .option-card,
     .seg a,
     .seg button {
       min-height: 2.75rem;
@@ -264,6 +265,196 @@
     color: var(--muted-foreground);
   }
 
+  /* Page kit. A page opens with `.page-header` (the title and one line on the left, the actions in
+     `.page-header-tools`). A card that sits above the page background takes `.card-raised`. A figure with an icon is a
+     `.kpi`: `<div class="kpi kpi-success"><span class="kpi-tile">icon</span><div>..</div><span class="kpi-ring"
+     style="--kpi-ring: 75%">75%</span></div>`. A module changes the look of all of them by changing these rules or the
+     tokens they read, and adds its own class only for something nobody else needs. */
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem var(--layout-gap);
+  }
+  .page-header > :first-child {
+    min-width: 0;
+  }
+  .page-header-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .card-raised {
+    box-shadow: var(--shadow-raised);
+  }
+  .kpi {
+    --kpi-tone: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-width: 0;
+    padding: var(--card-pad);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+  }
+  .kpi-success {
+    --kpi-tone: var(--success);
+  }
+  .kpi-warning {
+    --kpi-tone: var(--warning);
+  }
+  .kpi-danger {
+    --kpi-tone: var(--danger);
+  }
+  .kpi-tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(var(--tile-size) * 1.3);
+    height: calc(var(--tile-size) * 1.3);
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--kpi-tone) 14%, var(--surface));
+    color: var(--kpi-tone);
+  }
+  .kpi-ring {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-left: auto;
+    border-radius: 50%;
+    background:
+      radial-gradient(closest-side, var(--surface) 78%, transparent 80%),
+      conic-gradient(var(--kpi-tone) var(--kpi-ring, 0%), var(--panel-hover) 0);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A live dot: on pulses (an upload in the last minutes), warn is amber, the plain one is idle. */
+  .status-dot {
+    --dot-tone: var(--muted-foreground);
+    display: inline-block;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--dot-tone);
+  }
+  .status-dot-on {
+    --dot-tone: var(--success);
+    animation: status-dot-pulse 1.8s ease-out infinite;
+  }
+  .status-dot-warn {
+    --dot-tone: var(--warning);
+  }
+  @keyframes status-dot-pulse {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in oklch, var(--dot-tone) 55%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 0.45rem transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .status-dot-on {
+      animation: none;
+    }
+  }
+
+  /* An on/off switch: `<input type="checkbox" role="switch" class="toggle" aria-label="..">`. */
+  .toggle {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--panel-hover);
+    cursor: pointer;
+    transition: background-color var(--duration) var(--ease-out);
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: var(--muted-foreground);
+    transition: transform var(--duration) var(--ease-out);
+  }
+  .toggle:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .toggle:checked::after {
+    transform: translateX(1rem);
+    background: var(--accent-foreground);
+  }
+  .toggle:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  /* A choice as a card: `<div class="option-grid"><label class="option-card"><input type="radio" ..><span>..</span></label>`.
+     The checked card gets the accent border and soft background; the danger one keeps its red border either way. */
+  .option-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .option-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .option-card:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .option-card:has(input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .option-card-danger {
+    border: 2px solid var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+  .option-card-danger:has(input:checked) {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+    outline: 2px solid var(--danger);
+    outline-offset: 2px;
+  }
+  .option-card-danger input {
+    accent-color: var(--danger);
+  }
   /* A banner for something the person should read: a warning by default, or info or error. Add role="status", or
      role="alert" for an error. */
   .notice {
