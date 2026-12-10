@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { moduleAppearanceBody } from "../../server/settings-form";
+import { splitSettingHelp } from "../../server/setting-help";
 
 /** What the page knows about one declared setting. A secret's value is never part of it. */
 export interface SettingView {
@@ -145,6 +146,7 @@ export function ModuleSettings({ moduleId, name, entries: initialEntries, overri
           {entries.map((entry) => {
             const id = `${moduleId}-${entry.key}`;
             const error = errors[entry.key];
+            const help = entry.description ? splitSettingHelp(entry.description) : null;
             const described = [entry.description ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
             return (
               <div key={entry.key} className="flex flex-col gap-1.5">
@@ -187,7 +189,7 @@ export function ModuleSettings({ moduleId, name, entries: initialEntries, overri
                     ))}
                   </select>
                 ) : entry.type === "secret" ? (
-                  <div className="flex max-w-md flex-col gap-2">
+                  <div className="module-setting-input flex flex-col gap-2">
                     <input
                       id={id}
                       type="password"
@@ -224,14 +226,21 @@ export function ModuleSettings({ moduleId, name, entries: initialEntries, overri
                     placeholder={entry.default !== undefined ? String(entry.default) : ""}
                     aria-describedby={described}
                     aria-invalid={error ? true : undefined}
-                    className={`${INPUT} max-w-md ${entry.type === "path" ? "font-mono text-sm" : ""}`}
+                    className={`${INPUT} module-setting-input ${entry.type === "path" ? "font-mono text-sm" : ""}`}
                   />
                 )}
 
-                {entry.description ? (
-                  <p id={`${id}-help`} className="text-sm text-muted">
-                    {entry.description}
-                  </p>
+                {help ? (
+                  <div className="module-setting-help text-sm text-muted">
+                    <span id={`${id}-help`} className="sr-only">{entry.description}</span>
+                    <p aria-hidden="true">{help.summary}</p>
+                    {help.details ? (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-accent">More information</summary>
+                        <p className="mt-1">{help.details}</p>
+                      </details>
+                    ) : null}
+                  </div>
                 ) : null}
                 {entry.invalid ? <p className="text-sm text-warning">The stored value is no longer accepted, so the default applies.</p> : null}
                 {error ? (
