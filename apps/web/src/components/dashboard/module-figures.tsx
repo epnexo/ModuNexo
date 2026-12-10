@@ -37,7 +37,7 @@ export function ModuleFigures({ modules }: { modules: DashboardView["modules"] }
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((module) => (
-            <div key={module.id} className="card flex flex-col gap-3">
+            <div key={module.id} className="card card-raised flex flex-col gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="icon-tile">
                   <NavIcon name={module.icon} />
