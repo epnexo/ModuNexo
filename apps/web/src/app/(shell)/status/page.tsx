@@ -22,7 +22,7 @@ const cell = "px-3 py-2 text-sm";
 /** One tab's body: a titled section in the shell's card style. */
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby={`${id}-heading`} className="card-raised flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
       <div className="flex flex-col gap-1">
         <h2 id={`${id}-heading`} className="text-lg font-semibold tracking-tight">
           {title}
@@ -69,9 +69,34 @@ export default async function StatusPage() {
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Status</h1>
+        <div className="page-header">
+          <h1 className="text-2xl font-semibold tracking-tight">Status</h1>
+        </div>
         <p className="text-muted">What the platform is doing in the background. Reload the page to see it again.</p>
-        <p className="text-sm text-muted">Modunexo {CORE_VERSION}</p>
+      </div>
+
+      <div className="stats" aria-label="Summary">
+        <div className="kpi">
+          <div>
+            <p className="stat-label">Queued jobs</p>
+            <p className="text-2xl font-bold leading-tight">{counts.reduce((sum, entry) => sum + (entry.counts.queued ?? 0), 0)}</p>
+            <p className="stat-sub">{counts.reduce((sum, entry) => sum + (entry.counts.running ?? 0), 0)} running</p>
+          </div>
+        </div>
+        <div className={`kpi ${counts.some((entry) => entry.counts.dead > 0) ? "kpi-danger" : "kpi-success"}`}>
+          <div>
+            <p className="stat-label">Dead jobs</p>
+            <p className="text-2xl font-bold leading-tight">{counts.reduce((sum, entry) => sum + (entry.counts.dead ?? 0), 0)}</p>
+            <p className="stat-sub">ran out of attempts</p>
+          </div>
+        </div>
+        <div className="kpi">
+          <div>
+            <p className="stat-label">Version</p>
+            <p className="text-2xl font-bold leading-tight">{CORE_VERSION}</p>
+            <p className="stat-sub">Modunexo</p>
+          </div>
+        </div>
       </div>
 
       <Tabs
@@ -90,8 +115,8 @@ export default async function StatusPage() {
                 {counts.length === 0 ? (
                   <Empty>No module has queued a job yet.</Empty>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[32rem] text-left">
+                  <div className="table-scroll">
+                    <table className="data-table min-w-[32rem]">
                       <caption className="sr-only">Jobs by module and status</caption>
                       <thead>
                         <tr className="border-b border-border">
@@ -128,8 +153,8 @@ export default async function StatusPage() {
                     <Empty>No job is dead or waiting for a retry.</Empty>
                   ) : (
                     <>
-                      <div className="overflow-x-auto">
-                        <table className="w-full min-w-[40rem] text-left">
+                      <div className="table-scroll">
+                        <table className="data-table min-w-[40rem]">
                           <caption className="sr-only">Dead jobs and jobs waiting for a retry, newest first</caption>
                           <thead>
                             <tr className="border-b border-border">
@@ -169,8 +194,8 @@ export default async function StatusPage() {
                 {events.length === 0 ? (
                   <Empty>No event has been published in the last 7 days.</Empty>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[32rem] text-left">
+                  <div className="table-scroll">
+                    <table className="data-table min-w-[32rem]">
                       <caption className="sr-only">The newest events</caption>
                       <thead>
                         <tr className="border-b border-border">
@@ -207,8 +232,8 @@ export default async function StatusPage() {
                 {totals.length === 0 ? (
                   <Empty>No module has stored a file.</Empty>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[24rem] text-left">
+                  <div className="table-scroll">
+                    <table className="data-table min-w-[24rem]">
                       <caption className="sr-only">Stored files by module</caption>
                       <thead>
                         <tr className="border-b border-border">
