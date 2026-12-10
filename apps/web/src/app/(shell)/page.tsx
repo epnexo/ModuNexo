@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Activity, Clock, LayoutGrid, TriangleAlert, type LucideIcon } from "lucide-react";
 import { BarChart } from "../../components/dashboard/bar-chart";
 import { AlertsList } from "../../components/dashboard/alerts-list";
 import { FoldSection } from "../../components/dashboard/fold-section";
@@ -22,6 +23,26 @@ const TONE: Record<DashboardView["headline"]["tone"], string> = {
   warning: "bg-warning-soft",
   error: "bg-danger-soft text-danger-soft-foreground",
 };
+
+function Kpi({ icon: Icon, label, value, sub, tone, ring }: { icon: LucideIcon; label: string; value: string; sub: string; tone?: "success" | "warning" | "danger"; ring?: number }) {
+  return (
+    <div className={`kpi${tone === undefined ? "" : ` kpi-${tone}`}`}>
+      <span className="kpi-tile">
+        <Icon aria-hidden className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="stat-label">{label}</p>
+        <p className="kpi-value">{value}</p>
+        <p className="stat-sub">{sub}</p>
+      </div>
+      {ring === undefined ? null : (
+        <span className="kpi-ring" role="img" aria-label={`${ring}%`} style={{ "--kpi-ring": `${ring}%` } as CSSProperties}>
+          {ring}%
+        </span>
+      )}
+    </div>
+  );
+}
 
 /** `guard` marks a part no customization may hide or restyle: what needs the visitor's attention. */
 function Section({ id, title, guard = false, children }: { id: string; title: string; guard?: boolean; children: ReactNode }) {
@@ -84,21 +105,19 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <div className="stats" aria-label="Summary">
-        <div className={`kpi ${view.alerts.length === 0 ? "kpi-success" : "kpi-warning"}`}>
-          <div>
-            <p className="stat-label">Open alerts</p>
-            <p className="text-2xl font-bold leading-tight">{view.alerts.length}</p>
-            <p className="stat-sub">{view.alerts.filter((alert) => alert.act !== null).length} need action</p>
-          </div>
-        </div>
-        <div className="kpi">
-          <div>
-            <p className="stat-label">Modules reporting</p>
-            <p className="text-2xl font-bold leading-tight">{view.modules.length}</p>
-            <p className="stat-sub">{view.silent.length === 0 ? "all report here" : `${view.silent.length} not reporting`}</p>
-          </div>
-        </div>
+      <div className="kpi-grid" aria-label="Summary">
+        <Kpi icon={TriangleAlert} label="Open alerts" value={String(view.alerts.length)} sub={`${view.alerts.filter((alert) => alert.act !== null).length} need action`} tone={view.alerts.length === 0 ? "success" : "warning"} />
+        {view.platform === null ? null : (
+          <Kpi
+            icon={LayoutGrid}
+            label="Apps enabled"
+            value={`${view.platform.enabled} of ${view.platform.enabled + view.platform.disabled}`}
+            sub={`${view.platform.disabled} disabled`}
+            ring={Math.round((view.platform.enabled / Math.max(1, view.platform.enabled + view.platform.disabled)) * 100)}
+          />
+        )}
+        {view.platform === null ? null : <Kpi icon={Clock} label="Jobs queued" value={String(view.platform.queued)} sub={`${view.platform.running} running`} />}
+        <Kpi icon={Activity} label="Modules reporting" value={String(view.modules.length)} sub={view.silent.length === 0 ? "all report here" : `${view.silent.length} not reporting`} tone={view.silent.length === 0 ? "success" : "warning"} />
       </div>
 
       {view.alerts.length === 0 ? null : (
@@ -107,15 +126,40 @@ export default async function DashboardPage() {
         </Section>
       )}
 
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
       {view.charts.length === 0 ? null : (
-        <FoldSection id="charts" title="Charts">
-          <div className="flex flex-col gap-4">
-            {view.charts.map((chart) => (
-              <BarChart key={chart.key} chart={chart} />
-            ))}
-          </div>
-        </FoldSection>
-      )}
+          <FoldSection id="charts" title="Charts">
+            <div className="flex flex-col gap-4">
+              {view.charts.map((chart) => (
+                <BarChart key={chart.key} chart={chart} />
+              ))}
+            </div>
+          </FoldSection>
+        )}
+        </div>
+        {view.platform === null ? null : (
+          <section aria-labelledby="activity-heading" className="card-raised flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+            <h2 id="activity-heading" className="text-lg font-semibold tracking-tight">
+              Recent activity
+            </h2>
+            {view.activity.length === 0 ? (
+              <p className="text-sm text-muted">No activity yet.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {view.activity.map((entry, index) => (
+                  <li key={index} className="flex flex-col gap-0.5 py-2 text-sm first:pt-0 last:pb-0">
+                    <Link className={`${link} break-all`} href={entry.href}>
+                      {entry.text}
+                    </Link>
+                    <span className="text-xs text-muted">{entry.when}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
 
       {view.modules.length === 0 ? null : (
         <FoldSection id="figures" title="Modules">
@@ -129,30 +173,6 @@ export default async function DashboardPage() {
         </p>
       )}
 
-      {view.platform === null ? null : (
-        <FoldSection id="platform" title="Platform">
-          <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
-            <dt className="text-muted">Modules</dt>
-            <dd>{view.platform.modules}</dd>
-            <dt className="text-muted">Jobs</dt>
-            <dd>{view.platform.jobs}</dd>
-          </dl>
-          {view.activity.length === 0 ? (
-            <p className="text-sm text-muted">No activity yet.</p>
-          ) : (
-            <ul className="card-raised flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
-              {view.activity.map((entry, index) => (
-                <li key={index} className="flex flex-wrap items-center gap-x-3 px-4 py-2 text-sm">
-                  <Link className={`${link} min-w-0 flex-1 break-all`} href={entry.href}>
-                    {entry.text}
-                  </Link>
-                  <span className="text-muted">{entry.when}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </FoldSection>
-      )}
     </div>
   );
 }

@@ -62,7 +62,7 @@ export interface DashboardView {
   modules: { id: string; name: string; icon: IconName; stats: StatRow[] }[];
   /** Names of enabled modules that contribute nothing. */
   silent: string[];
-  platform: { modules: string; jobs: string } | null;
+  platform: { modules: string; jobs: string; enabled: number; disabled: number; queued: number; running: number } | null;
   activity: { text: string; when: string; href: string }[];
   /** No module is enabled, so there is nothing to show. */
   empty: boolean;
@@ -133,7 +133,7 @@ export function buildDashboard({ cards, overview, workerLine = null, icons, canA
     };
   });
 
-  const platform = overview === null ? null : { modules: `${overview.modules.enabled} enabled, ${overview.modules.disabled} disabled`, jobs: `${overview.jobs.queued} queued, ${overview.jobs.running} running` };
+  const platform = overview === null ? null : { modules: `${overview.modules.enabled} enabled, ${overview.modules.disabled} disabled`, jobs: `${overview.jobs.queued} queued, ${overview.jobs.running} running`, enabled: overview.modules.enabled, disabled: overview.modules.disabled, queued: overview.jobs.queued, running: overview.jobs.running };
   const activity = (overview?.activity ?? []).map((entry) => ({ text: entry.text, when: formatAgo(entry.at, now), href: entry.href }));
   const modules = [...byModule.values()];
   const empty = cards.enabled === 0;
