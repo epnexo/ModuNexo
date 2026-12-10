@@ -31,7 +31,7 @@ export default async function ActionsPage() {
       <div className="flex max-w-xl flex-col gap-2">
         <div className="page-header">
           <h1 className="text-2xl font-semibold tracking-tight">Actions</h1>
-        
+
         </div>
         <p className="text-muted">Only an administrator can decide what an agent proposes.</p>
       </div>
