@@ -1,8 +1,8 @@
 "use client";
 
-import { FileArchive, LoaderCircle, Plus, X } from "lucide-react";
+import { Check, ChevronRight, FileArchive, LoaderCircle, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Tabs } from "../ui/tabs";
 import { type RunRow, changeLabel, isFinished, planAction, runSummary } from "../../server/apps-flow";
 
@@ -65,6 +65,37 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function Step({ n, title, summary, state, open, onToggle, children }: { n: number; title: string; summary: string; state: "pending" | "current" | "done"; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const id = `add-step-${n}`;
+  return (
+    <li data-state={state} className={`rounded-lg border bg-surface ${state === "current" ? "border-accent" : "border-border"}`}>
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          aria-current={state === "current" ? "step" : undefined}
+          onClick={onToggle}
+          className="grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-colors duration-150 hover:bg-panel-hover"
+        >
+          <span aria-hidden className={`grid size-6 place-items-center rounded-full text-xs font-bold ${state === "current" ? "bg-accent text-accent-foreground" : "bg-accent-soft text-accent-soft-foreground"}`}>
+            {state === "done" ? <Check className="size-3.5" /> : n}
+          </span>
+          <span className="min-w-0 font-semibold">
+            {title}
+            <span className="block truncate text-xs font-normal text-muted">{summary}</span>
+          </span>
+          <span className="hidden text-xs font-semibold text-muted sm:inline">{state === "done" ? "Done" : state === "current" ? "Current" : "Pending"}</span>
+          <ChevronRight aria-hidden className={`size-4 text-muted transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+        </button>
+      </h3>
+      <div id={id} hidden={!open} className="flex flex-col gap-3 px-3 pb-3 pt-1">
+        {children}
+      </div>
+    </li>
+  );
+}
+
 type Pending = { id: string; action: "enable" | "disable" | "uninstall"; mode?: "keep" | "purge" };
 
 export function AppsManager({ initial, installed, modules, groups }: { initial: AppsState; installed: Record<string, string>; modules: InstalledModule[]; groups: { id: number; name: string }[] }) {
@@ -86,6 +117,7 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
   const [groupId, setGroupId] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [typedId, setTypedId] = useState("");
+  const [folds, setFolds] = useState<Record<number, boolean>>({});
   const wasRunning = useRef(initial.running !== null);
   // The apply process takes a moment to record its run, so after confirming the page watches for a while even
   // though nothing is "running" yet.
@@ -105,6 +137,11 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
     if (running !== null) wasRunning.current = true;
     else if (wasRunning.current) {
       wasRunning.current = false;
+      setAdding(false);
+      setStaged(null);
+      setAcknowledged(false);
+      setFile(null);
+      setFolds({});
       void refresh();
       // The installed list and the versions come from the server render: reload them now that the run is over.
       router.refresh();
@@ -171,9 +208,7 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
         setStaged(null);
         setAcknowledged(false);
         setGroupId("");
-        setAdding(false);
-        setFile(null);
-        setExpected("");
+        setFolds({});
         setWatchUntil(Date.now() + 60_000);
         setMessage({ kind: "ok", text: "Started. The web app is rebuilt and the server restarts at the end; this page keeps following the run." });
         await refresh();
@@ -209,6 +244,10 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
 
   const action = staged === null ? null : planAction(staged.review, installed[staged.review.id]);
   const busy = running !== null;
+  const current = running !== null && adding ? 4 : staged !== null ? 3 : 1;
+  const stepState = (n: number): "pending" | "current" | "done" => (n < current ? "done" : n === current ? "current" : "pending");
+  const stepOpen = (n: number) => folds[n] ?? (n === current || (current === 3 && n === 2));
+  const toggle = (n: number) => setFolds({ ...folds, [n]: !stepOpen(n) });
 
   const appsContent = (
     <>
@@ -240,6 +279,8 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
           Upload a module archive made with <code className="font-mono text-foreground">modules pack</code>. It is read as data and nothing is installed until you
           confirm. Installing runs the module&apos;s migrations and hooks with access to the database.
         </p>
+        <ol aria-label="Add app steps" className="flex flex-col gap-2">
+        <Step n={1} title="Upload" summary={file !== null ? `${file.name} · ${formatSize(file.size)}` : "Choose the .tgz archive"} state={stepState(1)} open={stepOpen(1)} onToggle={() => toggle(1)}>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="package-file" className="text-sm font-medium">
@@ -339,11 +380,13 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
           </div>
         ) : null}
 
+        </Step>
+        <Step n={2} title="Review" summary={staged !== null ? `${staged.review.id} · ${staged.review.version} · ${staged.review.permissions.length} permissions` : "Read what the package does"} state={stepState(2)} open={stepOpen(2)} onToggle={() => toggle(2)}>
         {staged !== null && action !== null ? (
-          <div className="flex flex-col gap-3 rounded-md border border-border p-4">
-            <h3 className="text-base font-semibold">
+          <>
+            <h4 className="text-base font-semibold">
               {staged.review.name} <span className="font-normal text-muted">{staged.review.id} · {staged.review.version}</span>
-            </h3>
+            </h4>
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted">Package</dt>
               <dd>{staged.review.packageName}</dd>
@@ -447,6 +490,12 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
                 {action.blocked}
               </p>
             ) : null}
+          </>
+        ) : null}
+        </Step>
+        <Step n={3} title="Acknowledge" summary={acknowledged ? "Trust confirmed" : "Confirm you trust the source"} state={stepState(3)} open={stepOpen(3)} onToggle={() => toggle(3)}>
+        {staged !== null && action !== null ? (
+          <>
             {installed[staged.review.id] === undefined && groups.length > 0 ? (
               <div className="flex max-w-xs flex-col gap-1.5">
                 <label htmlFor="install-group" className="text-sm font-medium">
@@ -484,9 +533,20 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
                 {action.label}
               </button>
             </div>
-          </div>
+          </>
         ) : null}
-
+        </Step>
+        <Step n={4} title="Run" summary={running !== null ? runSummary(running) : "Starts after you confirm"} state={stepState(4)} open={stepOpen(4)} onToggle={() => toggle(4)}>
+          {running !== null ? (
+            <p role="status" className="text-sm">
+              {runSummary(running)}
+              <span className="block text-xs text-muted">The web app is rebuilt and the server restarts at the end; this page keeps following the run.</span>
+            </p>
+          ) : (
+            <p className="text-sm text-muted">Nothing is running.</p>
+          )}
+        </Step>
+        </ol>
       </section>
       ) : null}
 
@@ -500,95 +560,124 @@ export function AppsManager({ initial, installed, modules, groups }: { initial: 
             </button>
           </div>
         ) : null}
-        <ul className="divide-y divide-border rounded-lg border border-border bg-surface px-4">
-          {modules.map((module) => {
-            const open = pending !== null && pending.id === module.id;
-            return (
-              <li key={module.id} className="flex flex-col gap-3 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-3">
-                  <span className="font-medium">
-                    {module.name} <span className="font-normal text-muted" data-numeric>{module.id} · {module.version}</span>
-                  </span>
-                  <span className="text-sm text-muted">{module.state === "enabled" ? "Enabled" : "Disabled"}</span>
-                </div>
-                {!open ? (
-                  <div className="flex flex-wrap gap-2">
-                    {module.state === "enabled" ? (
-                      <button type="button" disabled={busy || starting} onClick={() => setPending({ id: module.id, action: "disable" })} className="h-9 rounded-md border border-border-strong px-3 text-sm transition-colors duration-150 hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-60">
-                        Disable
-                      </button>
-                    ) : (
-                      <button type="button" disabled={busy || starting} onClick={() => setPending({ id: module.id, action: "enable" })} className="h-9 rounded-md border border-border-strong px-3 text-sm transition-colors duration-150 hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-60">
-                        Enable
-                      </button>
-                    )}
-                    <button type="button" disabled={busy || starting} onClick={() => setPending({ id: module.id, action: "uninstall" })} className="h-9 rounded-md border border-border-strong px-3 text-sm text-danger transition-colors duration-150 hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-60">
-                      Uninstall…
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-3 rounded-md border border-border p-3">
-                    {pending.action === "uninstall" ? (
-                      <fieldset className="flex flex-col gap-2">
-                        <legend className="text-sm font-medium">What happens to {module.name}&apos;s data?</legend>
-                        <label className="flex items-start gap-2 text-sm">
-                          <input type="radio" name={`mode-${module.id}`} checked={pending.mode === "keep"} onChange={() => setPending({ ...pending, mode: "keep" })} />
-                          <span>Keep it. The schema and its migration history stay, so installing the module again finds its data.</span>
-                        </label>
-                        <label className="flex items-start gap-2 text-sm">
-                          <input type="radio" name={`mode-${module.id}`} checked={pending.mode === "purge"} onChange={() => setPending({ ...pending, mode: "purge" })} />
-                          <span>Delete it. The module&apos;s schema and migration history are dropped. This cannot be undone.</span>
-                        </label>
-                        {pending.mode === "purge" ? (
-                          <div className="flex flex-col gap-1.5">
-                            <label htmlFor={`confirm-${module.id}`} className="text-sm">
-                              Type <code className="font-mono">{module.id}</code> to confirm
-                            </label>
-                            <input
-                              id={`confirm-${module.id}`}
-                              value={typedId}
-                              onChange={(event) => setTypedId(event.target.value)}
-                              autoComplete="off"
-                              className="max-w-xs rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-sm outline-none focus-visible:border-accent"
-                            />
+        {modules.length > 0 ? (
+          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted">
+                  <th scope="col" className="px-3 py-2">App</th>
+                  <th scope="col" className="px-3 py-2">Version</th>
+                  <th scope="col" className="px-3 py-2">Status</th>
+                  <th scope="col" className="px-3 py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {modules.map((module) => {
+                  const open = pending !== null && pending.id === module.id;
+                  const enabled = module.state === "enabled";
+                  const quiet = "h-9 rounded-md border border-border-strong px-3 text-sm transition-colors duration-150 hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-60";
+                  return (
+                    <Fragment key={module.id}>
+                      <tr className="border-b border-border last:border-b-0 even:bg-panel-hover">
+                        <th scope="row" className="px-3 py-2 text-left font-medium">
+                          {module.name} <code className="font-mono text-xs font-normal text-muted">{module.id}</code>
+                        </th>
+                        <td className="px-3 py-2 font-mono text-xs" data-numeric>{module.version}</td>
+                        <td className="px-3 py-2">
+                          <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-medium ${enabled ? "bg-success-soft text-foreground" : "bg-panel text-muted"}`}>
+                            <span aria-hidden className={`size-1.5 rounded-full ${enabled ? "bg-success" : "bg-muted"}`} />
+                            {enabled ? "Enabled" : "Disabled"}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <button type="button" disabled={busy || starting || open} onClick={() => setPending({ id: module.id, action: enabled ? "disable" : "enable" })} className={quiet}>
+                              {enabled ? "Disable" : "Enable"}
+                            </button>
+                            <button type="button" disabled={busy || starting || open} onClick={() => setPending({ id: module.id, action: "uninstall", mode: "keep" })} className={`${quiet} text-danger`}>
+                              Uninstall…
+                            </button>
                           </div>
-                        ) : null}
-                      </fieldset>
-                    ) : (
-                      <p className="text-sm">
-                        {pending.action === "disable"
-                          ? `Disable ${module.name}? Its pages leave the app; its data is kept.`
-                          : `Enable ${module.name}? Its pages come back after the web app is rebuilt.`}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={starting || busy || (pending.action === "uninstall" && (pending.mode === undefined || (pending.mode === "purge" && typedId !== module.id)))}
-                        onClick={() => void change(pending)}
-                        className="inline-flex h-9 items-center gap-2 rounded-md bg-accent px-3 text-sm font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {starting ? <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" /> : null}
-                        {changeLabel(pending.action, pending.mode)}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={starting}
-                        onClick={() => {
-                          setPending(null);
-                          setTypedId("");
-                        }}
-                        className="h-9 rounded-md border border-border-strong px-3 text-sm transition-colors duration-150 hover:bg-panel-hover"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                        </td>
+                      </tr>
+                      {open ? (
+                        <tr className="border-b border-border last:border-b-0">
+                          <td colSpan={4} className="px-3 py-3">
+                            <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+                              {pending.action === "uninstall" ? (
+                                <fieldset className="flex flex-col gap-2">
+                                  <legend className="mb-1 text-sm font-medium">What happens to {module.name}&apos;s data?</legend>
+                                  <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className={`flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm ${pending.mode === "keep" ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border-strong"}`}>
+                                      <input type="radio" name={`mode-${module.id}`} checked={pending.mode === "keep"} onChange={() => setPending({ ...pending, mode: "keep" })} className="mt-0.5" />
+                                      <span>
+                                        <strong className="block">Keep data</strong>
+                                        The schema and its migration history stay, so adding the app again finds its data.
+                                      </span>
+                                    </label>
+                                    <label className={`flex cursor-pointer items-start gap-2 rounded-md border-2 border-danger bg-danger-soft p-3 text-sm text-danger-soft-foreground ${pending.mode === "purge" ? "outline outline-2 outline-offset-2 outline-danger" : ""}`}>
+                                      <input type="radio" name={`mode-${module.id}`} checked={pending.mode === "purge"} onChange={() => setPending({ ...pending, mode: "purge" })} className="mt-0.5 accent-[var(--danger)]" />
+                                      <span>
+                                        <strong className="block">Purge data · Irreversible</strong>
+                                        The module&apos;s schema and migration history are dropped. This cannot be undone.
+                                      </span>
+                                    </label>
+                                  </div>
+                                  {pending.mode === "purge" ? (
+                                    <div className="flex flex-col gap-1.5">
+                                      <label htmlFor={`confirm-${module.id}`} className="text-sm">
+                                        Type <code className="font-mono">{module.id}</code> to confirm
+                                      </label>
+                                      <input
+                                        id={`confirm-${module.id}`}
+                                        value={typedId}
+                                        onChange={(event) => setTypedId(event.target.value)}
+                                        autoComplete="off"
+                                        className="max-w-xs rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-sm outline-none focus-visible:border-accent"
+                                      />
+                                    </div>
+                                  ) : null}
+                                </fieldset>
+                              ) : (
+                                <p className="text-sm">
+                                  {pending.action === "disable"
+                                    ? `Disable ${module.name}? Its pages leave the app; its data is kept.`
+                                    : `Enable ${module.name}? Its pages come back after the web app is rebuilt.`}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  disabled={starting || busy || (pending.action === "uninstall" && (pending.mode === undefined || (pending.mode === "purge" && typedId !== module.id)))}
+                                  onClick={() => void change(pending)}
+                                  className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${pending.mode === "purge" ? "bg-danger text-white" : "bg-accent text-accent-foreground hover:bg-accent-hover"}`}
+                                >
+                                  {starting ? <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" /> : null}
+                                  {changeLabel(pending.action, pending.mode)}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={starting}
+                                  onClick={() => {
+                                    setPending(null);
+                                    setTypedId("");
+                                  }}
+                                  className="h-9 rounded-md border border-border-strong px-3 text-sm transition-colors duration-150 hover:bg-panel-hover"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
     </>
   );
