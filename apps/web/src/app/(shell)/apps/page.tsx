@@ -48,7 +48,7 @@ export default async function AppsPage() {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex max-w-6xl flex-col gap-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Apps</h1>
         <p className="text-muted">The modules this build was generated with{viewer.canWrite ? ", and the packages you add." : "."}</p>
