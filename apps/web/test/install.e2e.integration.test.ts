@@ -100,6 +100,10 @@ async function waitForPage(path: string, marker: string, timeoutMs = 90_000): Pr
   assert.fail(`${path} never showed "${marker}" (last: ${last === null ? "no 200 reply" : last.slice(0, 200)})`);
 }
 
+// Enough samples to show the probe ran alongside the build (about 4 s at one request every 100 ms), without
+// depending on how long the build takes: a faster bundler must not fail the test.
+const MIN_PROBES = 40;
+
 /**
  * Asks the server for a page every 100 ms until stopped, and keeps when each request was made, whether it got a 200 and what it
  * got. The wait is generous (15 s): a machine that is building and running a whole suite can be slow, and slow is not down. A
@@ -279,7 +283,7 @@ describe("install pipeline: end to end", () => {
     const seen = await probe.stop();
 
     const during = seen.filter((request) => request.at < switchedAt);
-    assert.ok(during.length >= 100, `the probe covered the whole build: ${during.length} requests`);
+    assert.ok(during.length >= MIN_PROBES, `the probe covered the whole build: ${during.length} requests`);
     assert.deepEqual(failures(during), [], "the server answered every request while the build ran");
     const outage = longestOutage(seen);
     assert.ok(outage < 20_000, `the restart that switches builds is a gap of seconds, not minutes: ${outage} ms`);
@@ -304,7 +308,7 @@ describe("install pipeline: end to end", () => {
     await waitForPage(`/${MODULE_ID}`, "apply-marker-v2");
     const seen = await probe.stop();
     const during = seen.filter((request) => request.at < switchedAt);
-    assert.ok(during.length >= 100, `the probe covered the build: ${during.length} requests`);
+    assert.ok(during.length >= MIN_PROBES, `the probe covered the build: ${during.length} requests`);
     assert.deepEqual(failures(during), [], "the module's own page kept being served by the old build until the switch");
     assert.ok(existsSync(join(dataDir, "previous", `${MODULE_ID}-1.0.0`, "package.json")));
 
@@ -325,7 +329,7 @@ describe("install pipeline: end to end", () => {
       return true;
     });
     const seen = await probe.stop();
-    assert.ok(seen.length >= 100, `the probe covered the failed build: ${seen.length} requests`);
+    assert.ok(seen.length >= MIN_PROBES, `the probe covered the failed build: ${seen.length} requests`);
     assert.deepEqual(failures(seen), [], "not one request failed: there was no restart and no build was ever put in service");
     assert.equal(readLiveDist(WEB_ROOT, dataDir).name, serving, "the record never changed");
     assert.deepEqual(buildDirs().filter((name) => name.startsWith(".next")), [serving], "the failed build's directory is gone, and so is the build the last switch retired");
