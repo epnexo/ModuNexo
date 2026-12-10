@@ -76,7 +76,8 @@ export function LiveRefresh() {
               // see above
             }
           }}
-          className="size-4 accent-[var(--accent)]"
+          role="switch"
+          className="toggle"
         />
         Auto-refresh every 30 s
       </label>

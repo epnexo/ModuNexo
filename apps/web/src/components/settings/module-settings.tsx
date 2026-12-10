@@ -157,7 +157,8 @@ export function ModuleSettings({ moduleId, name, entries: initialEntries, overri
                       disabled={!canWrite || pending}
                       onChange={(event) => setFields({ ...fields, [entry.key]: event.target.checked })}
                       aria-describedby={described}
-                      className="size-4 accent-(--accent)"
+                      role="switch"
+                      className="toggle"
                     />
                     {entry.label}
                   </label>

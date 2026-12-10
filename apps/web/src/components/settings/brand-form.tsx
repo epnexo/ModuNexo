@@ -153,7 +153,7 @@ export function BrandForm({ initial, logo, canWrite, mode }: { initial: BrandPro
             ).map(([kind, title, hint]) => (
               <label
                 key={kind}
-                className={"flex cursor-pointer flex-col gap-1 rounded-lg border p-4 transition-colors duration-150 " + (values.kind === kind ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-panel-hover")}
+                className="option-card flex-col gap-1 p-4"
               >
                 <span className="flex items-center gap-2 font-medium">
                   <input type="radio" name="brand-kind" value={kind} checked={values.kind === kind} onChange={() => set({ kind })} className="accent-(--accent)" />
