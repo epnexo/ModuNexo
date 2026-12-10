@@ -19,7 +19,7 @@ export default async function GroupsPage() {
       <div className="flex max-w-xl flex-col gap-2">
         <div className="page-header">
           <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
-        
+
         </div>
         <p className="text-muted">Only an administrator can manage groups.</p>
       </div>
