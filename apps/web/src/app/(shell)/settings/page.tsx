@@ -123,19 +123,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="page-header">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
           <p className="text-muted">Everything here is stored by the platform; nothing needs an environment variable.</p>
         </div>
-        <SettingsSearch index={settingsIndex} />
+        <div className="page-header-tools">
+          <SettingsSearch index={settingsIndex} />
+        </div>
       </div>
 
       <Tabs
         label="Settings"
         tabs={[
           { id: "profile", label: "Profile", content: (<>
-      <section aria-labelledby="profile-heading" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="profile-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
         <div className="flex flex-col gap-1">
           <h2 id="profile-heading" className="text-lg font-semibold tracking-tight">
             Profile
@@ -148,14 +150,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
           </>) },
           { id: "appearance", label: "Appearance", content: (<>
-      <section aria-labelledby="appearance-heading" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="appearance-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
         <h2 id="appearance-heading" className="text-lg font-semibold tracking-tight">
           Appearance
         </h2>
         <AppearanceForm initial={appearance.platform} canWrite={viewer.canWrite} />
       </section>
 
-      <section aria-labelledby="custom-css-heading" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="custom-css-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
         <div className="flex flex-col gap-1">
           <h2 id="custom-css-heading" className="text-lg font-semibold tracking-tight">
             Custom CSS
@@ -166,7 +168,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </section>
 
       {ownCss === null ? null : (
-        <section aria-labelledby="my-css-heading" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
+        <section aria-labelledby="my-css-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
           <div className="flex flex-col gap-1">
             <h2 id="my-css-heading" className="text-lg font-semibold tracking-tight">
               My custom CSS
@@ -179,7 +181,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
           </>) },
           { id: "security", label: "Security", content: (<>
-      <section aria-labelledby="security-heading" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="security-heading" className="card-raised flex flex-col gap-5 rounded-lg border border-border bg-surface p-5">
         <h2 id="security-heading" className="text-lg font-semibold tracking-tight">
           Security
         </h2>

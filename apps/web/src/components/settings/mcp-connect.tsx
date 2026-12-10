@@ -51,11 +51,11 @@ function Choice<T extends string>({ legend, name, value, onChange, options }: { 
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-semibold">{legend}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="option-grid">
         {options.map((option) => (
           <label
             key={option.value}
-            className={`flex cursor-pointer flex-col gap-0.5 rounded-md border p-3 text-sm ${value === option.value ? "border-accent bg-accent-soft" : "border-border hover:bg-panel-hover"}`}
+            className="option-card flex-col gap-0.5"
           >
             <span className="flex items-center gap-2 font-medium">
               <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
