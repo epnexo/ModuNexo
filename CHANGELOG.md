@@ -6,6 +6,8 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+
+## [0.13.1] - 2026-12-11
 - **Dependency updates**: Next.js 16.4.6 → 16.5.1, motion 14.1.0 → 15.0.1 (used by the mobile menu), postcss 8.5.34, tailwind-merge 3.7.3, lucide-react 1.88.0, `@types/react` 19.3.3, and `actions/setup-node` 7.2.0 in CI. No migration and no configuration change.
 - **Tests**: more coverage of the worker heartbeat, and the install tests no longer depend on how long a build takes.
 
