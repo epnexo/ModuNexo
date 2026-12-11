@@ -6,6 +6,7 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+- **The mobile menu has its background again**: it was rendered inside the top bar, whose backdrop filter made the menu only as tall as the bar, so its links overlapped the page. It now covers the screen, and the page behind it is dimmed in both themes.
 
 ## [0.13.1] - 2026-12-11
 - **Dependency updates**: Next.js 16.4.6 → 16.5.1, motion 14.1.0 → 15.0.1 (used by the mobile menu), postcss 8.5.34, tailwind-merge 3.7.3, lucide-react 1.88.0, `@types/react` 19.3.3, and `actions/setup-node` 7.2.0 in CI. No migration and no configuration change.
