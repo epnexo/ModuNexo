@@ -6,6 +6,8 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+- **Dependency updates**: Next.js 16.4.6 → 16.5.1, motion 14.1.0 → 15.0.1 (used by the mobile menu), postcss 8.5.34, tailwind-merge 3.7.3, lucide-react 1.88.0, `@types/react` 19.3.3, and `actions/setup-node` 7.2.0 in CI. No migration and no configuration change.
+- **Tests**: more coverage of the worker heartbeat, and the install tests no longer depend on how long a build takes.
 
 ## [0.13.0] - 2026-12-10
 - **A shared page kit for the platform and every module**: new classes `page-header` (with `page-header-tools`), `card-raised`, `kpi` (`kpi-tile`, `kpi-ring`, tones `kpi-success`/`kpi-warning`/`kpi-danger`), `status-dot` (`-on` pulses unless motion is reduced, `-warn`), `toggle`, and `option-grid` with `option-card` (`option-card-danger`), `kpi-grid`, `kpi-value` and `avatar`. They draw only from the existing tokens, are declared once in the components layer, and rename or remove nothing, so current screens and modules look the same until they opt in. New tests pin each class.
