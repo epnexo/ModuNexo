@@ -53,7 +53,7 @@ services:
       retries: 20
 
   web:
-    image: ghcr.io/epnexo/modunexo:0.13.1
+    image: ghcr.io/epnexo/modunexo:0.13.2
     restart: unless-stopped
     <<: *hardening
     cap_drop: [ALL]
@@ -77,7 +77,7 @@ services:
   # The background-job worker: the same image and volumes as the web app. It loads each job's code once, so restart it
   # after installing or upgrading a module.
   worker:
-    image: ghcr.io/epnexo/modunexo:0.13.1
+    image: ghcr.io/epnexo/modunexo:0.13.2
     restart: unless-stopped
     <<: *hardening
     cap_drop: [ALL]

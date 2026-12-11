@@ -6,6 +6,8 @@ root, `packages/core` and `apps/web`); the SDK keeps its own (`SDK_VERSION`), th
 checked against, and it changes only when the contract with modules changes. See "Versioning" in the README.
 
 ## [Unreleased]
+
+## [0.13.2] - 2026-12-11
 - **The mobile menu has its background again**: it was rendered inside the top bar, whose backdrop filter made the menu only as tall as the bar, so its links overlapped the page. It now covers the screen, and the page behind it is dimmed in both themes.
 
 ## [0.13.1] - 2026-12-11
