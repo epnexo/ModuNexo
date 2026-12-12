@@ -45,7 +45,9 @@ const test = (name: string, run: () => Promise<void>) =>
 /** A stand-in for the CLI: records its arguments and a marker, then exits. */
 const recorder = () => {
   const script = join(work, "recorder.mjs");
-  writeFileSync(script, `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(join(work, "args.json"))}, JSON.stringify(process.argv.slice(2)));\nconsole.log("recorded");\n`);
+  // Written to a temporary name and renamed, so the test never reads a half-written file.
+  const target = JSON.stringify(join(work, "args.json"));
+  writeFileSync(script, `import { renameSync, writeFileSync } from "node:fs";\nwriteFileSync(${target} + ".tmp", JSON.stringify(process.argv.slice(2)));\nrenameSync(${target} + ".tmp", ${target});\nconsole.log("recorded");\n`);
   return script;
 };
 const until = async (condition: () => boolean) => {
