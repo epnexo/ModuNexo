@@ -15,7 +15,9 @@ import { createScratchDatabase } from "../src/testing.ts";
 import { expectOk } from "./helpers/expect-ok.ts";
 
 const script = fileURLToPath(new URL("../src/cli/index.ts", import.meta.url));
-const MASTER_KEY = "q".repeat(40);
+// The shared test key: this test installs modules, whose cluster-wide logins get their password from the key, so a key
+// of its own would change the password under tests that run in parallel with the same module ids.
+const MASTER_KEY = process.env.MODUNEXO_MASTER_KEY ?? "";
 const API_KEY = "sk-cli-secret-0123456789";
 
 interface Outcome {
