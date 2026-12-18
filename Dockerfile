@@ -3,7 +3,7 @@
 # The image keeps the whole workspace and its dev dependencies on purpose: installing a module from the Apps screen
 # rebuilds the web app inside the running container. Modules and received packages live in volumes, not in the image.
 # Pinned by digest so a rebuild gets the same base; Dependabot (.github/dependabot.yml) proposes the updates.
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
